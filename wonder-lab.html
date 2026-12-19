@@ -1,0 +1,1913 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}</style></head><body>
+<title>Wonder Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Grandstander:wght@600;800&display=swap">
+<style>
+/* Layout: one-screen island app. A sky-to-sea backdrop, a sand strip at the bottom where the characters stand,
+   and a centered "play table" above it. Lantern yellow (Pip's lantern) is the single accent. */
+:root {
+  --sky1: #BFE3EE; --sky2: #EAF5EE;
+  --sea: #4FA3B8; --sea2: #2E7F98;
+  --sand: #F0D9A8; --sand2: #DDBE82;
+  --paper: #FFFDF7; --paper2: #F4F0FA;
+  --ink: #2B2840; --ink2: #5C5874; --line: rgba(43, 40, 64, .16);
+  --lantern: #FFC93C; --lantern-ink: #3B2A00; --glow: rgba(255, 201, 60, .45);
+  --coral: #E9705E; --leaf: #3E9A63; --fog: rgba(255, 255, 255, .55);
+  --display: "Grandstander", "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif;
+  --body: "Andika", "Trebuchet MS", system-ui, sans-serif;
+  --stage: 168px;
+  --r: 22px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sky1: #1B2046; --sky2: #3A3366; --sea: #1F4E6B; --sea2: #163A52; --sand: #C9AE78; --sand2: #A88D5A;
+    --paper: #2A2748; --paper2: #34305A; --ink: #F3EFFF; --ink2: #C3BCE0; --line: rgba(243, 239, 255, .18);
+    --lantern: #FFD25A; --lantern-ink: #2B1F00; --glow: rgba(255, 210, 90, .55); --coral: #FF8E7C; --leaf: #6CC48C; --fog: rgba(27, 32, 70, .6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --sky1: #1B2046; --sky2: #3A3366; --sea: #1F4E6B; --sea2: #163A52; --sand: #C9AE78; --sand2: #A88D5A;
+  --paper: #2A2748; --paper2: #34305A; --ink: #F3EFFF; --ink2: #C3BCE0; --line: rgba(243, 239, 255, .18);
+  --lantern: #FFD25A; --lantern-ink: #2B1F00; --glow: rgba(255, 210, 90, .55); --coral: #FF8E7C; --leaf: #6CC48C; --fog: rgba(27, 32, 70, .6);
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--sky1); color: var(--ink); font-family: var(--body); font-size: 18px; overflow: hidden; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible { outline: 4px solid var(--lantern); outline-offset: 3px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 800; text-wrap: balance; margin: 0; letter-spacing: .01em; }
+
+/* backdrop */
+#world { position: fixed; inset: 0; background: linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 62%, var(--sea) 62%, var(--sea2) 100%); overflow: hidden; }
+#world .sun { position: absolute; right: 8%; top: 7%; width: 74px; height: 74px; border-radius: 50%; background: var(--lantern); box-shadow: 0 0 60px 18px var(--glow); }
+#world .cloud { position: absolute; height: 26px; border-radius: 30px; background: var(--fog); animation: drift 60s linear infinite; }
+#world .wave { position: absolute; left: -10%; width: 120%; height: 18px; top: 63%; border-radius: 50%; border-top: 3px solid var(--fog); opacity: .7; animation: bob 5s ease-in-out infinite; }
+#world .wave.w2 { top: 72%; animation-delay: -2s; opacity: .45; }
+#world .wave.w3 { top: 82%; animation-delay: -3.5s; opacity: .3; }
+#sandbar { position: fixed; left: 0; right: 0; bottom: 0; height: calc(64px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, var(--sand) 0%, var(--sand2) 100%); border-top-left-radius: 50% 40px; border-top-right-radius: 50% 40px; }
+@keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
+@keyframes bob { 0%, 100% { transform: translateY(0) scaleX(1); } 50% { transform: translateY(6px) scaleX(1.03); } }
+
+/* app frame */
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 0; }
+#bar { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+#bar .grow { flex: 1; min-width: 0; }
+.chip { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 8px 16px; background: var(--paper); color: var(--ink); box-shadow: 0 3px 0 var(--line); font-family: var(--display); font-weight: 600; font-size: 17px; }
+.chip.icon { width: 48px; height: 48px; padding: 0; justify-content: center; font-size: 22px; }
+.chip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+#where { font-family: var(--display); font-weight: 800; font-size: 22px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#screen { flex: 1; min-height: 0; position: relative; padding-bottom: var(--stage); }
+.view { position: absolute; inset: 0 0 var(--stage) 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; align-items: center; gap: 14px; padding-block: 6px 12px; animation: viewIn .45s ease both; }
+@keyframes viewIn { from { opacity: .001; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.wrap { width: 100%; max-width: 820px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+
+/* caption: what the characters are saying (for grown-ups; the child listens) */
+#caption { position: fixed; z-index: 10002; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: min(520px, calc(100vw - 340px)); background: var(--paper); color: var(--ink); border-radius: 18px; padding: 8px 14px; font-size: 16px; line-height: 1.35; box-shadow: 0 4px 0 var(--line); pointer-events: none; transition: opacity .25s; }
+#caption b { font-family: var(--display); margin-right: 6px; }
+#caption.off { opacity: 0; }
+@media (max-width: 700px) { #caption { display: none; } }
+.pc-bub { display: none !important; }
+
+/* start */
+.start { justify-content: center; text-align: center; }
+.start h1 { font-size: clamp(48px, 10vw, 92px); color: var(--ink); line-height: .95; }
+.start h1 span { display: block; color: var(--coral); }
+.start p { margin: 0; color: var(--ink); font-size: 19px; max-width: 32ch; background: var(--paper); border-radius: 18px; padding: 10px 18px; box-shadow: 0 4px 0 var(--line); }
+.big { border: 0; border-radius: 999px; padding: 18px 36px; font-family: var(--display); font-weight: 800; font-size: 26px; background: var(--lantern); color: var(--lantern-ink); box-shadow: 0 6px 0 var(--sand2), 0 0 40px var(--glow); }
+.big:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--sand2); }
+.big.soft { background: var(--paper); color: var(--ink); box-shadow: 0 5px 0 var(--line); font-size: 21px; padding: 14px 26px; }
+
+/* island */
+.island { position: relative; width: 100%; max-width: 820px; background: radial-gradient(ellipse at 50% 40%, var(--sand) 0%, var(--sand) 62%, var(--sand2) 100%); border-radius: 48% 52% 46% 54% / 40% 44% 56% 60%; padding: 30px 40px 34px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 0 0 10px var(--fog); }
+.island .open { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: 100%; }
+.island .open .place { width: 156px; padding: 14px 8px 12px; }
+.island .open .place .e { font-size: 52px; }
+.island .open .place .n { font-size: 18px; }
+.fogrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.fogrow .place { flex-direction: row; padding: 6px 14px 6px 8px; border-radius: 999px; gap: 6px; }
+.fogrow .place .e { font-size: 26px; }
+.fogrow .place .n { font-size: 14px; }
+.place { border: 0; background: var(--paper); border-radius: 26px; padding: 12px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 5px 0 var(--line); position: relative; }
+.place .e { font-size: 46px; line-height: 1.1; transition: transform .2s; }
+.place .n { font-family: var(--display); font-weight: 600; font-size: 16px; color: var(--ink); }
+.place .s { font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.place:hover .e { transform: scale(1.12) rotate(-4deg); }
+.place.locked { background: var(--fog); box-shadow: none; }
+.place.locked .e { filter: grayscale(1) blur(1.5px); opacity: .55; }
+.place.locked .n { color: var(--ink2); }
+.toys { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.toy { border: 0; background: var(--paper); border-radius: 24px; padding: 8px 14px 8px 10px; display: flex; align-items: center; gap: 8px; box-shadow: 0 5px 0 var(--line); font-family: var(--display); font-weight: 600; font-size: 16px; }
+.toy .e { font-size: 28px; }
+.toy.box .e { animation: wiggle 2.4s ease-in-out infinite; display: inline-block; }
+.toy .count { background: var(--lantern); color: var(--lantern-ink); border-radius: 999px; padding: 0 9px; font-size: 15px; font-variant-numeric: tabular-nums; }
+@keyframes wiggle { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(-12deg); } 80% { transform: rotate(10deg); } 85% { transform: rotate(-8deg); } 90% { transform: rotate(5deg); } }
+
+/* zone grid */
+.zgrid { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px; }
+.mtile { border: 0; aspect-ratio: 1; max-width: 100%; border-radius: 50% 50% 44% 44% / 56% 56% 40% 40%; background: var(--paper); box-shadow: 0 5px 0 var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative; }
+.mtile .e { font-size: 44px; }
+.mtile .q { font-family: var(--display); font-weight: 800; font-size: 22px; color: var(--coral); }
+.mtile.done { background: var(--paper2); }
+.mtile.done::after { content: "★"; position: absolute; top: 6px; right: 12px; color: var(--lantern); font-size: 22px; text-shadow: 0 1px 0 var(--sand2); }
+
+/* mystery */
+.qline { font-size: clamp(24px, 3.6vw, 34px); text-align: center; color: var(--ink); max-width: 24ch; min-height: 1.2em; }
+.play { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+@media (max-width: 620px) { .play { grid-template-columns: 1fr; } }
+.card { position: relative; border-radius: var(--r); background: var(--paper); box-shadow: 0 6px 0 var(--line); min-height: 190px; display: grid; place-items: center; overflow: hidden; }
+.art { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: middle; line-height: 0; }
+.art svg { width: 100%; height: 100%; display: block; }
+.card .scene .art { width: 1.7em; height: 1.7em; }
+.card .scene { font-size: clamp(80px, 13vw, 120px); line-height: 1; animation: float 3s ease-in-out infinite; }
+.card .qmark { position: absolute; right: 16px; top: 8px; font-family: var(--display); font-weight: 800; font-size: 44px; color: var(--coral); animation: wiggle 2s ease-in-out infinite; }
+.card.revealed { background: radial-gradient(circle at 50% 50%, var(--glow), var(--paper) 70%); }
+.card.revealed .scene { animation: popIn .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
+@keyframes popIn { 0% { transform: scale(.2) rotate(-30deg); } 100% { transform: scale(1.15); } }
+.clues { display: grid; grid-template-rows: repeat(3, 1fr); gap: 10px; }
+.clue { border: 0; border-radius: 18px; background: var(--paper); box-shadow: 0 4px 0 var(--line); display: flex; align-items: center; gap: 12px; padding: 8px 14px; text-align: left; min-height: 58px; font-size: 16px; line-height: 1.3; color: var(--ink); }
+.clue .e { font-size: 30px; flex: none; width: 40px; text-align: center; }
+.clue.hidden { background: var(--fog); box-shadow: 0 4px 0 var(--line); justify-content: center; }
+.clue.hidden .e { font-family: var(--display); font-weight: 800; color: var(--coral); font-size: 32px; }
+.clue.hidden.ready { background: var(--paper); animation: nudge 1.6s ease-in-out infinite; }
+.clue.open { animation: flip .45s ease both; }
+.clue span { min-width: 0; }
+@keyframes flip { from { transform: rotateX(90deg); } to { transform: none; } }
+@keyframes nudge { 0%, 100% { transform: none; } 50% { transform: scale(1.03); box-shadow: 0 4px 0 var(--line), 0 0 0 4px var(--glow); } }
+.choices { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.choice { border: 0; border-radius: 22px; background: var(--paper); box-shadow: 0 6px 0 var(--line); padding: 12px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; transition: transform .15s, opacity .2s; }
+.choice .e { font-size: 40px; line-height: 1.15; }
+.choice .l { font-size: 17px; line-height: 1.2; color: var(--ink); text-align: center; }
+.choice:disabled { cursor: default; opacity: .62; }
+.choice.lit { opacity: 1; transform: translateY(-6px) scale(1.04); box-shadow: 0 6px 0 var(--line), 0 0 0 5px var(--glow); }
+.choice.ready:not(:disabled) { opacity: 1; animation: nudge 1.8s ease-in-out infinite; }
+.choice.right { opacity: 1; background: var(--paper2); box-shadow: 0 6px 0 var(--line), 0 0 0 5px var(--leaf); }
+.tag { position: absolute; top: -12px; font-family: var(--display); font-weight: 600; font-size: 13px; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.tag.you { left: 8px; background: var(--coral); color: var(--paper); }
+.tag.pip { right: 8px; background: var(--lantern); color: var(--lantern-ink); }
+:root[data-theme="dark"] .tag.you { color: #2A2748; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tag.you { color: #2A2748; } }
+.fact { width: 100%; border-radius: var(--r); background: var(--paper); box-shadow: 0 6px 0 var(--line); padding: 14px 18px; font-size: 19px; line-height: 1.45; display: flex; gap: 14px; align-items: center; }
+.fact .e { font-size: 44px; flex: none; }
+
+/* wonder bubbles */
+.bubbles { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.bubble { border: 0; border-radius: 50%; width: 150px; height: 150px; padding: 16px; background: radial-gradient(circle at 32% 28%, #fff 0 8%, transparent 9%), radial-gradient(circle at 50% 50%, var(--paper) 55%, var(--paper2) 100%); box-shadow: 0 0 0 3px var(--line), 0 0 30px var(--glow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; animation: rise .9s cubic-bezier(.2, 1.4, .4, 1) both, floaty 4s ease-in-out infinite .9s; }
+.bubble .e { font-size: 38px; }
+.bubble .l { font-size: 14px; line-height: 1.2; color: var(--ink); text-align: center; }
+.bubble.own { background: radial-gradient(circle at 50% 50%, var(--lantern) 55%, var(--sand2) 100%); }
+.bubble.own .l { color: var(--lantern-ink); font-family: var(--display); font-weight: 600; font-size: 16px; }
+.bubble.lit { box-shadow: 0 0 0 5px var(--lantern), 0 0 40px var(--glow); }
+.bubble.popped { animation: pop .3s ease forwards; }
+@keyframes rise { from { transform: translateY(120px) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes pop { to { transform: scale(1.5); opacity: 0; } }
+
+/* stickers, hall, jar */
+.grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.sticker { border: 0; border-radius: 20px; background: var(--paper); box-shadow: 0 5px 0 var(--line); padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; transform: rotate(var(--tilt, 0deg)); }
+.sticker .e { font-size: 46px; }
+.grid[style] .sticker { width: 160px; }
+.sticker .l { font-size: 14px; line-height: 1.25; color: var(--ink2); }
+.empty { text-align: center; color: var(--ink2); font-size: 19px; max-width: 34ch; background: var(--paper); border-radius: var(--r); padding: 18px 22px; }
+.hall { border: 0; width: 100%; border-radius: 20px; background: var(--paper); box-shadow: 0 5px 0 var(--line); padding: 12px 16px; display: flex; align-items: center; gap: 12px; text-align: left; color: var(--ink); }
+.hall .who { font-family: var(--display); font-weight: 600; font-size: 14px; color: var(--ink2); width: 54px; flex: none; }
+.hall .e { font-size: 34px; }
+.hall .arrow { color: var(--ink2); font-size: 22px; }
+.hall .txt { font-size: 15px; color: var(--ink2); min-width: 0; }
+.jarwrap { display: flex; gap: 20px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.jar { position: relative; width: 170px; height: 210px; }
+.jar svg { width: 100%; height: 100%; display: block; }
+.jar .stars { position: absolute; left: 22px; right: 22px; bottom: 16px; top: 52px; display: flex; flex-wrap: wrap-reverse; align-content: flex-start; justify-content: center; gap: 2px; overflow: hidden; }
+.jar .stars i { font-style: normal; font-size: 22px; color: var(--lantern); text-shadow: 0 0 8px var(--glow); animation: drop .8s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes drop { from { transform: translateY(-140px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ask { width: 100%; max-width: 560px; background: var(--paper); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 6px 0 var(--line); }
+.ask .note { font-size: 15px; color: var(--ink2); }
+.ask textarea { width: 100%; min-height: 84px; border-radius: 14px; border: 2px solid var(--line); background: var(--paper2); color: var(--ink); padding: 10px 12px; font: 18px/1.4 var(--body); resize: vertical; }
+.starters { display: flex; flex-wrap: wrap; gap: 8px; }
+.starters button { border: 2px solid var(--line); background: var(--paper2); border-radius: 999px; padding: 6px 12px; font-size: 15px; }
+.rec { width: 120px; height: 120px; border-radius: 50%; border: 0; background: var(--coral); color: var(--paper); font-family: var(--display); font-weight: 800; font-size: 20px; box-shadow: 0 0 0 10px var(--glow); }
+.rec.on { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 22px var(--glow); } }
+
+/* mystery box */
+.mbox { position: relative; width: 230px; height: 200px; }
+.mbox .lid, .mbox .body { position: absolute; left: 0; right: 0; border-radius: 16px; background: var(--coral); }
+.mbox .body { bottom: 0; height: 150px; display: grid; place-items: center; box-shadow: inset 0 -12px 0 rgba(0, 0, 0, .12); }
+.mbox .body::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 26px; margin-left: -13px; background: var(--lantern); }
+.mbox .lid { top: 14px; height: 46px; left: -10px; right: -10px; z-index: 2; box-shadow: inset 0 -8px 0 rgba(0, 0, 0, .12); transition: transform .6s cubic-bezier(.3, 1.5, .5, 1); transform-origin: 10% 100%; }
+.mbox .lid::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 26px; margin-left: -13px; background: var(--lantern); }
+.mbox .win { position: relative; z-index: 1; width: 120px; height: 100px; border-radius: 50%; background: var(--paper); display: grid; place-items: center; font-size: 74px; overflow: hidden; box-shadow: inset 0 0 0 5px var(--sand2); }
+.mbox.shake { animation: wiggle 1.2s ease-in-out infinite; }
+.mbox.open .lid { transform: translateY(-40px) rotate(-38deg); }
+.mbox .item { transition: filter .8s ease, transform .6s; }
+.dots { display: flex; gap: 10px; }
+.dots i { width: 18px; height: 18px; border-radius: 50%; background: var(--fog); box-shadow: inset 0 0 0 2px var(--line); }
+.dots i.on { background: var(--lantern); }
+
+/* parent corner */
+#parent { position: fixed; inset: 0; z-index: 10005; background: var(--sky1); overflow-y: auto; padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px 40px; font-size: 16px; user-select: text; -webkit-user-select: text; }
+#parent .inner { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+#parent section { background: var(--paper); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+#parent h2 { font-size: 26px; }
+#parent h3 { font-size: 19px; }
+#parent .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+#parent label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--ink2); }
+#parent input[type=text], #parent select { font: 17px var(--body); padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--paper2); color: var(--ink); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.tile { background: var(--paper2); border-radius: 14px; padding: 10px 12px; }
+.tile b { display: block; font-family: var(--display); font-size: 30px; font-variant-numeric: tabular-nums; }
+.tile span { font-size: 13px; color: var(--ink2); }
+.plist { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; line-height: 1.4; }
+.plist .meta { color: var(--ink2); font-size: 13px; }
+.hint { color: var(--ink2); font-size: 14px; line-height: 1.45; margin: 0; max-width: 65ch; }
+.btnrow { display: flex; gap: 10px; flex-wrap: wrap; }
+.pbtn { border: 2px solid var(--line); background: var(--paper2); border-radius: 12px; padding: 8px 14px; font-size: 15px; }
+.pbtn.danger { border-color: var(--coral); color: var(--coral); }
+.hold { position: relative; overflow: hidden; }
+.hold .fill { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--lantern); }
+
+/* confetti */
+.confetti { position: fixed; z-index: 10003; top: 40%; left: 50%; width: 12px; height: 12px; border-radius: 3px; pointer-events: none; animation: burst 1.3s cubic-bezier(.2, .7, .4, 1) forwards; }
+@keyframes burst { to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }
+.flyer { position: fixed; z-index: 10003; font-size: 60px; pointer-events: none; transition: transform 1s cubic-bezier(.5, -.3, .5, 1), opacity 1s; }
+
+@media (max-width: 520px) {
+  body { font-size: 16px; }
+  .choice .e { font-size: 32px; } .choice .l { font-size: 15px; }
+  .choices { grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 8px; }
+  .clue { min-height: 48px; font-size: 15px; }
+  .card { min-height: 150px; }
+  .bubble { width: 118px; height: 118px; } .bubble .e { font-size: 30px; } .bubble .l { font-size: 12px; }
+  .island { border-radius: 36px; padding: 18px 14px; }
+  .island .open .place { width: calc(50% - 7px); }
+  .island .open .place .e { font-size: 40px; }
+  .toys { gap: 8px; } .toy { font-size: 13px; padding: 6px 8px; gap: 5px; flex: 0 1 calc(50% - 4px); justify-content: center; } .toy .e { font-size: 22px; } .toy .count { font-size: 12px; padding: 0 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+</style>
+
+<div id="world" aria-hidden="true">
+  <div class="sun"></div>
+  <div class="cloud" style="top:9%;width:140px;animation-delay:-12s"></div>
+  <div class="cloud" style="top:20%;width:90px;animation-delay:-38s;animation-duration:80s"></div>
+  <div class="cloud" style="top:31%;width:180px;animation-delay:-55s;animation-duration:95s"></div>
+  <div class="wave"></div><div class="wave w2"></div><div class="wave w3"></div>
+</div>
+<div id="sandbar" aria-hidden="true"></div>
+<div id="app">
+  <div id="bar">
+    <button class="chip icon" id="homeBtn" aria-label="Back to the island" hidden>🏝️</button>
+    <div class="grow"><div id="where" aria-live="polite"></div></div>
+    <button class="chip icon" id="soundBtn" aria-label="Ocean and wind sounds on or off">🎵</button>
+    <button class="chip icon hold" id="parentBtn" aria-label="Grown-ups: hold for two seconds">🔒<span class="fill"></span></button>
+  </div>
+  <div id="screen"></div>
+</div>
+<div id="caption" class="off" aria-live="polite"></div>
+<script>
+/* Popoosh's Characters v2 — animated, walking characters (Popoosh, Pip, Stillwater). Single file, no dependencies.
+   Paste inside a <script>, or load as a file.
+
+   const p = character('popoosh');          // walks in from the left, lives on screen
+   p.say('Ooh, tricky one!', {expr:'thinking'});
+   p.cheer(3);   p.wave();  p.hop();  p.dance();  p.spin();  p.nod();  p.shake();  p.giggle();
+   p.groom() / p.stretch()  (cat)   p.sniff()  (mouse)   — cat trots and mouse scurries on four legs when walking
+   p.walkTo(400, 500).then(()=>p.say('I made it!'));   // x,y = where his feet land (screen px)
+   p.goTo('left'|'center'|'right');   p.wander(true);  // roam on his own
+   p.lookAt(x,y) / p.lookAt(null);  p.set('puzzled');  p.hide(); p.show(); p.remove();
+   p.onTap = ()=>{...};                     // children can tap the character: it reacts by itself
+   Characters.mount(el,'pip',{size:120});   // in-place (non-roaming) character inside your own element
+   Expressions: neutral happy excited thinking listening surprised puzzled gentle                 */
+(function () {
+  const COL = {
+    popoosh: { line: '#D8D8DC', inner: '#1A1A20', brow: '#D8D8DC' },
+    pip: { line: '#3B3350', inner: '#7A4A62', brow: '#3B3350' },
+    stillwater: { line: '#2B2B33', inner: '#7A4A4A', brow: null }
+  };
+  const EYES = { popoosh: [[80, 90], [120, 90]], pip: [[80, 105], [120, 105]], stillwater: [[75, 88], [125, 88]] };
+  const MOUTH = { popoosh: [100, 124], pip: [100, 134], stillwater: [100, 113] };
+  const BROWY = { popoosh: 68, pip: 88 };
+  const VOICE = { popoosh: [1.3, 1.05], pip: [1.7, 1.1], stillwater: [0.7, 0.85] };
+  const SIZE = { popoosh: 150, pip: 120, stillwater: 185 };           // Pip smallest, Stillwater largest
+  const BASE = { popoosh: 207, pip: 194, stillwater: 212 };            // feet line (svg units)
+  const PIV = {
+    popoosh: { earL: [68, 50], earR: [132, 50], tail: [156, 170], armL: [50, 132], armR: [150, 132] },
+    pip: { earL: [52, 70], earR: [148, 70], armL: [46, 130], armR: [154, 130], lantern: [170, 96] },
+    stillwater: { earL: [55, 50], earR: [145, 50], armL: [45, 125], armR: [155, 125] }
+  };
+  const LOOKR = { popoosh: 5, pip: 3.5, stillwater: 2.5 }, PUPK = { popoosh: 1, pip: .5, stillwater: .6 };
+  const BREATH = { popoosh: [2.4, .02], pip: [3, .025], stillwater: [1.6, .03] };
+  // animals walk on four legs in a side view; the panda keeps its upright waddle
+  const SIDEOK = { popoosh: 1, pip: 1 };
+  const GAIT = { popoosh: { a: 30, l: 7, r: 12, sp: .9 }, pip: { a: 38, l: 5, r: 20, sp: 1.2 }, stillwater: { r: 10, sp: .9 } };
+  const SPIV = {
+    popoosh: { fl: [136, 170], fr: [124, 170], bl: [58, 172], br: [74, 172], tail: [50, 145], head: [135, 140], ear: [152, 96], whisk: [190, 136] },
+    pip: { fl: [128, 170], fr: [116, 170], bl: [64, 172], br: [80, 172], tail: [48, 160], head: [130, 140], ear: [140, 118], lantern: [66, 126], whisk: [186, 143] }
+  };
+  const TAP = { popoosh: ['hop', 'groom', 'stretch', 'giggle'], pip: ['hop', 'sniff', 'giggle', 'spin'], stillwater: ['wave', 'nod', 'giggle', 'hop'] };
+  const IDLEG = { popoosh: ['groom', 'stretch'], pip: ['sniff', 'hop'], stillwater: ['wave', 'nod'] };
+  const CHEERS = {
+    popoosh: ['Ooh, you did it!', 'Yes! Great work!', 'Amazing effort!'],
+    pip: ['Wow, wow, wow!', 'I love that!', 'Wonderful!'],
+    stillwater: ['Well done.', 'That was lovely.', 'Nice and steady.']
+  };
+  const E = {
+    neutral: { o: 1, px: 0, py: 0, m: 'rest', sw: 1 },
+    happy: { o: .88, px: 0, py: 0, m: 'smile', sw: 1 },
+    excited: { o: 1.2, px: 0, py: 0, m: 'big', sw: 0, spark: 1 },
+    thinking: { o: 1, px: 4, py: -4, m: 'M', sw: 0, br: [0, 4], dots: 1 },
+    listening: { o: 1.1, px: 0, py: 0, m: 'rest', sw: 0 },
+    surprised: { o: 1.35, px: 0, py: 0, m: 'O', sw: 0, br: [5, 5] },
+    puzzled: { o: 1, px: -4, py: 0, m: 'wave', sw: 0, br: [0, 5] },
+    gentle: { o: .7, px: 0, py: 0, m: 'smile', sw: 1 }
+  };
+
+  const BODY = {
+    popoosh: `
+      <g class="tail"><path d="M156 175 C198 170 206 120 188 92 C182 128 168 140 152 146 Z" fill="#2B2B33"/></g>
+      <g class="ear-l"><path d="M56 60 L46 6 L90 42 Z" fill="#2B2B33"/><path d="M60 50 L54 22 L78 42 Z" fill="#5A5A64"/></g>
+      <g class="ear-r"><path d="M144 60 L154 6 L110 42 Z" fill="#2B2B33"/><path d="M140 50 L146 22 L122 42 Z" fill="#5A5A64"/></g>
+      <path d="M100 38 C152 38 172 95 162 150 C157 190 130 207 100 207 C70 207 43 190 38 150 C28 95 48 38 100 38 Z" fill="#2B2B33"/>
+      <ellipse cx="100" cy="168" rx="30" ry="30" fill="#3C3C47"/>
+      <g class="arm-l"><ellipse cx="45" cy="152" rx="10" ry="21" fill="#3C3C47"/></g>
+      <g class="arm-r"><ellipse cx="155" cy="152" rx="10" ry="21" fill="#3C3C47"/></g>
+      <path d="M94 106 L106 106 L100 114 Z" fill="#8A8A94"/>
+      <g class="whisk-l" stroke="#D8D8DC" stroke-width="1.6" stroke-linecap="round" opacity=".8"><path d="M70 112 L46 108M70 118 L46 122"/></g><g class="whisk-r" stroke="#D8D8DC" stroke-width="1.6" stroke-linecap="round" opacity=".8"><path d="M130 112 L154 108M130 118 L154 122"/></g>`,
+    pip: `
+      <rect x="146" y="112" width="34" height="50" rx="9" fill="#B98A5E"/>
+      <g class="lantern"><path d="M170 96 L170 108" stroke="#B98A5E" stroke-width="3"/>
+        <circle class="glow" cx="170" cy="122" r="17" fill="#FFD25A" opacity=".35"/><rect x="161" y="110" width="18" height="24" rx="6" fill="#FFD25A"/></g>
+      <g class="ear-l"><circle cx="52" cy="56" r="28" fill="#C9C3DD"/><circle cx="52" cy="56" r="17" fill="#F4B6C8"/></g>
+      <g class="ear-r"><circle cx="148" cy="56" r="28" fill="#C9C3DD"/><circle cx="148" cy="56" r="17" fill="#F4B6C8"/></g>
+      <ellipse cx="100" cy="122" rx="66" ry="72" fill="#C9C3DD"/>
+      <ellipse cx="100" cy="168" rx="34" ry="30" fill="#F3EFFA"/>
+      <g class="arm-l"><ellipse cx="42" cy="150" rx="11" ry="19" fill="#B7B0D2"/></g>
+      <g class="arm-r"><ellipse cx="158" cy="150" rx="11" ry="19" fill="#B7B0D2"/></g>
+      <circle cx="100" cy="120" r="4.5" fill="#F4B6C8"/>
+      <g class="whisk-l" stroke="#3B3350" stroke-width="1.4" stroke-linecap="round" opacity=".6"><path d="M70 124 L46 120M70 130 L46 134"/></g><g class="whisk-r" stroke="#3B3350" stroke-width="1.4" stroke-linecap="round" opacity=".6"><path d="M130 124 L154 120M130 130 L154 134"/></g>`,
+    stillwater: `
+      <ellipse cx="100" cy="142" rx="80" ry="70" fill="#FBFBF7" stroke="#CFCFC6" stroke-width="2"/>
+      <g class="arm-l"><ellipse cx="38" cy="150" rx="17" ry="28" fill="#3A3A42"/></g>
+      <g class="arm-r"><ellipse cx="162" cy="150" rx="17" ry="28" fill="#3A3A42"/></g>
+      <ellipse class="belly" cx="100" cy="155" rx="45" ry="38" fill="#DDF0E6"/>
+      <g class="ear-l"><circle cx="55" cy="42" r="17" fill="#3A3A42"/></g><g class="ear-r"><circle cx="145" cy="42" r="17" fill="#3A3A42"/></g>
+      <ellipse cx="100" cy="88" rx="62" ry="54" fill="#FBFBF7" stroke="#CFCFC6" stroke-width="2"/>
+      <ellipse cx="75" cy="88" rx="15" ry="18" fill="#3A3A42" transform="rotate(15 75 88)"/>
+      <ellipse cx="125" cy="88" rx="15" ry="18" fill="#3A3A42" transform="rotate(-15 125 88)"/>
+      <circle cx="62" cy="106" r="7" fill="#F6C6C6" opacity=".8"/><circle cx="138" cy="106" r="7" fill="#F6C6C6" opacity=".8"/>
+      <ellipse cx="100" cy="100" rx="8" ry="5.5" fill="#2B2B33"/>`
+  };
+  const FEET = {
+    popoosh: '<ellipse class="foot-l" cx="75" cy="207" rx="17" ry="9" fill="#3C3C47"/><ellipse class="foot-r" cx="125" cy="207" rx="17" ry="9" fill="#3C3C47"/>',
+    pip: '<ellipse class="foot-l" cx="72" cy="193" rx="18" ry="10" fill="#B7B0D2"/><ellipse class="foot-r" cx="128" cy="193" rx="18" ry="10" fill="#B7B0D2"/>',
+    stillwater: '<ellipse class="foot-l" cx="62" cy="210" rx="21" ry="11" fill="#3A3A42"/><ellipse class="foot-r" cx="138" cy="210" rx="21" ry="11" fill="#3A3A42"/>'
+  };
+
+  function sideSVG(id, e) {
+    const o = e.o;
+    const leg = (n, px, py, w, h, c, pc) => `<g class="leg-${n}"><rect x="${px - w / 2}" y="${py}" width="${w}" height="${h}" rx="${w / 2}" fill="${c}"/><ellipse cx="${px + 3}" cy="${py + h - 1}" rx="${w * .8}" ry="${w * .42}" fill="${pc}"/></g>`;
+    const eye = (x, y, r, pr, base, hl) => `<g class="eye" data-cx="${x}" data-cy="${y}"><circle cx="${x}" cy="${y}" r="${r * o}" fill="${base}"/><g class="pupil">${hl ? `<circle cx="${x + 2}" cy="${y - 2}" r="${pr}" fill="#fff"/>` : `<circle cx="${x}" cy="${y}" r="${pr * o}" fill="#2B2B33"/>`}</g></g>`;
+    let b;
+    if (id === 'popoosh') b = `<g class="tail"><path d="M42 150 C6 150 -4 104 20 74 C24 104 38 118 56 128 Z" fill="#2B2B33"/></g>
+      ${leg('fl', 136, 170, 16, 32, '#2A2A31', '#2A2A31')}${leg('bl', 58, 172, 18, 30, '#2A2A31', '#2A2A31')}
+      <ellipse cx="95" cy="148" rx="58" ry="38" fill="#2B2B33"/><ellipse cx="100" cy="172" rx="38" ry="13" fill="#3C3C47"/>
+      ${leg('fr', 124, 170, 16, 32, '#3C3C47', '#3C3C47')}${leg('br', 74, 172, 18, 30, '#3C3C47', '#3C3C47')}
+      <g class="head"><g class="ear"><path d="M134 100 L132 60 L160 88 Z" fill="#2B2B33"/><path d="M168 88 L194 62 L194 106 Z" fill="#2B2B33"/><path d="M138 94 L137 72 L152 88 Z" fill="#5A5A64"/><path d="M176 90 L188 76 L188 98 Z" fill="#5A5A64"/></g>
+        <circle cx="160" cy="122" r="34" fill="#2B2B33"/>${eye(172, 118, 13, 6.5, '#fff')}${eye(146, 118, 10, 5, '#fff')}
+        <ellipse cx="193" cy="131" rx="6" ry="4.5" fill="#8A8A94"/><g class="mouth" transform="translate(180,144) scale(.75)">${mouthSVG(id, e.m)}</g>
+        <g class="whisk" stroke="#D8D8DC" stroke-width="1.6" stroke-linecap="round" opacity=".8"><path d="M190 135 L216 128M190 139 L216 142"/></g></g>`;
+    else b = `<g class="tail"><path d="M48 160 C14 166 -2 140 14 116" fill="none" stroke="#F4B6C8" stroke-width="5" stroke-linecap="round"/></g>
+      ${leg('fl', 128, 170, 12, 20, '#A9A2C8', '#F4B6C8')}${leg('bl', 64, 172, 14, 18, '#A9A2C8', '#F4B6C8')}
+      <ellipse cx="92" cy="146" rx="52" ry="36" fill="#C9C3DD"/><ellipse cx="100" cy="168" rx="34" ry="12" fill="#F3EFFA"/>
+      <rect x="68" y="108" width="46" height="40" rx="10" fill="#B98A5E"/>
+      ${leg('fr', 116, 170, 12, 20, '#B7B0D2', '#F4B6C8')}${leg('br', 80, 172, 14, 18, '#B7B0D2', '#F4B6C8')}
+      <g class="lantern"><path d="M66 128 L66 142" stroke="#B98A5E" stroke-width="3"/><circle class="glow" cx="66" cy="156" r="16" fill="#FFD25A" opacity=".35"/><rect x="57" y="144" width="18" height="24" rx="6" fill="#FFD25A"/></g>
+      <g class="head"><g class="ear"><circle cx="140" cy="100" r="24" fill="#C9C3DD"/><circle cx="140" cy="100" r="14" fill="#F4B6C8"/></g>
+        <circle cx="152" cy="130" r="28" fill="#C9C3DD"/><ellipse cx="176" cy="138" rx="18" ry="12" fill="#C9C3DD"/>${eye(160, 124, 9, 3, '#3B3350', true)}
+        <circle cx="192" cy="136" r="5" fill="#F4B6C8"/><g class="mouth" transform="translate(178,148) scale(.7)">${mouthSVG(id, e.m)}</g>
+        <g class="whisk" stroke="#3B3350" stroke-width="1.4" stroke-linecap="round" opacity=".6"><path d="M186 140 L212 130M186 143 L214 142M186 146 L212 154"/></g></g>`;
+    return `<svg viewBox="0 0 220 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${id}"><g class="bob">${b}</g></svg>`;
+  }
+  function eyeSVG(id, x, y, e) {
+    const o = e.o, d = `class="eye" data-cx="${x}" data-cy="${y}"`;
+    if (id === 'stillwater') {
+      if (e.sw) return `<g ${d} data-arc="1"><path d="M${x - 8} ${y + 2} Q${x} ${y - 7} ${x + 8} ${y + 2}" fill="none" stroke="#FBFBF7" stroke-width="3.5" stroke-linecap="round"/></g>`;
+      return `<g ${d}><circle cx="${x}" cy="${y}" r="${7 * o}" fill="#fff"/><g class="pupil"><circle cx="${x}" cy="${y}" r="${3.8 * o}" fill="#2B2B33"/></g></g>`;
+    }
+    if (id === 'popoosh') return `<g ${d}><circle cx="${x}" cy="${y}" r="${15 * o}" fill="#fff"/><g class="pupil"><circle cx="${x}" cy="${y}" r="${7.5 * o}" fill="#2B2B33"/></g></g>`;
+    return `<g ${d}><circle cx="${x}" cy="${y}" r="${11 * o}" fill="#3B3350"/><g class="pupil"><circle cx="${x + 3}" cy="${y - 3}" r="3" fill="#fff"/></g></g>`;
+  }
+  function mouthSVG(id, s) {
+    const c = COL[id], st = `stroke="${c.line}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"`;
+    const f = `fill="${c.inner}" ${st}`, n = `fill="none" ${st}`, T = '#F4B6C8';
+    const M = {
+      rest: `<path d="M-8 0 Q0 5 8 0" ${n}/>`, smile: `<path d="M-10 -1 Q0 9 10 -1" ${n}/>`, big: `<path d="M-11 -2 Q0 16 11 -2 Z" ${f}/>`,
+      A: `<ellipse rx="7" ry="6" ${f}/>`, E: `<ellipse rx="9" ry="3.5" ${f}/>`, O: `<ellipse rx="4.5" ry="5.5" ${f}/>`, U: `<ellipse rx="3.5" ry="3.5" ${f}/>`,
+      M: `<path d="M-7 1 L7 1" ${n}/>`, F: `<path d="M-8 1 Q0 -1 8 1" ${n}/>`,
+      L: `<ellipse rx="6" ry="4" ${f}/><circle cy="2" r="2.5" fill="${T}"/>`, TH: `<ellipse rx="7" ry="3" ${f}/><rect x="-3" y="0" width="6" height="3" rx="1.5" fill="${T}"/>`,
+      S: `<ellipse rx="8" ry="2" ${f}/>`, wave: `<path d="M-9 1 Q-4 -3 0 1 T9 1" ${n}/>`
+    };
+    return M[s] || M.rest;
+  }
+  function render(id, e, view) {
+    if (view === 'side') return sideSVG(id, e);
+    const [lx, ly] = EYES[id][0], [rx, ry] = EYES[id][1], [mx, my] = MOUTH[id], c = COL[id];
+    let brows = '';
+    if (e.br && c.brow) [[lx, e.br[0]], [rx, e.br[1]]].forEach(([x, d]) => {
+      brows += `<path d="M${x - 9} ${BROWY[id] - d} Q${x} ${BROWY[id] - d - 5} ${x + 9} ${BROWY[id] - d}" fill="none" stroke="${c.brow}" stroke-width="2.6" stroke-linecap="round"/>`;
+    });
+    const spark = e.spark ? `<g fill="#FFD25A"><path d="M18 30 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z"/><path d="M182 24 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z"/></g>` : '';
+    const dots = e.dots ? `<g fill="#888"><circle cx="170" cy="30" r="4"/><circle cx="184" cy="22" r="5"/><circle cx="200" cy="12" r="6"/></g>` : '';
+    return `<svg viewBox="0 0 220 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${id}"><g class="feet">${FEET[id]}</g>
+      <g class="bob">${BODY[id]}${eyeSVG(id, lx, ly, e)}${eyeSVG(id, rx, ry, e)}${brows}<g class="mouth" transform="translate(${mx},${my})">${mouthSVG(id, e.m)}</g></g>${spark}${dots}</svg>`;
+  }
+  function visemes(text) {
+    const seq = [], t = text.toLowerCase();
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (ch === 't' && t[i + 1] === 'h') { seq.push('TH'); i++; }
+      else if ('ai'.includes(ch)) seq.push('A'); else if (ch === 'e') seq.push('E'); else if (ch === 'o') seq.push('O');
+      else if (ch === 'u') seq.push('U'); else if ('mbp'.includes(ch)) seq.push('M'); else if ('fv'.includes(ch)) seq.push('F');
+      else if (ch === 'l') seq.push('L'); else if ('sz'.includes(ch)) seq.push('S'); else if (ch === ' ' || '.,!?'.includes(ch)) seq.push('rest');
+    }
+    return seq;
+  }
+
+  // ---------- gestures: fn(p 0..1, pose, seconds) , duration ----------
+  const G = {
+    hop: [.6, (p, o) => {
+      o.dy -= 4 * p * (1 - p) * 42;
+      const a = Math.sin(p * Math.PI); o.armL += 60 * a; o.armR += 60 * a;
+      if (p < .15) { o.sy *= 1 - .12 * p / .15; o.sx *= 1 + .08 * p / .15; } else if (p > .85) { o.sy *= 1 - .12 * (1 - p) / .15; o.sx *= 1 + .08 * (1 - p) / .15; }
+    }],
+    wave: [1.7, (p, o, t) => { const k = Math.min(1, p * 6, (1 - p) * 6); o.armR += 140 * k + 16 * k * Math.sin(t * 14); o.rot -= 2 * k; o.earL += 4 * Math.sin(t * 8) * k; }],
+    nod: [.9, (p, o) => { const s = Math.sin(p * Math.PI * 4); o.dy += 5 * s; o.sy *= 1 - .03 * s; }],
+    shake: [.8, (p, o) => { o.rot += 7 * Math.sin(p * Math.PI * 6) * (1 - p); }],
+    giggle: [.8, (p, o, t) => { o.rot += 4 * Math.sin(t * 30); o.dy -= 3 * Math.abs(Math.sin(t * 15)); o.tail += 20 * Math.sin(t * 20); }],
+    spin: [.9, (p, o) => { o.flip = Math.cos(p * Math.PI * 2); o.dy -= 4 * p * (1 - p) * 24; }],
+    groom: [2.2, (p, o, t) => { const k = Math.min(1, p * 5, (1 - p) * 5); o.armR = o.armR * (1 - k) - 150 * k + 5 * k * Math.sin(t * 18); o.rot += 3 * k; }],
+    stretch: [1.8, (p, o) => { const k = Math.sin(p * Math.PI); o.sx *= 1 + .16 * k; o.sy *= 1 - .12 * k; o.armL += 40 * k; o.armR += 40 * k; o.tail += 30 * k; }],
+    sniff: [1.6, (p, o, t) => { const k = Math.min(1, p * 5, (1 - p) * 5); o.whisk += 8 * k * Math.sin(t * 30); o.rot += 4 * k; o.dy += 3 * k * Math.sin(t * 12); o.earL += 5 * k * Math.sin(t * 9); }],
+    dance: [3.2, (p, o, t) => {
+      const b = Math.sin(t * 7), k = Math.min(1, p * 8, (1 - p) * 8);
+      o.dy -= Math.abs(b) * 11 * k; o.rot += 6 * b * k; o.armL += (50 + 40 * b) * k; o.armR += (50 - 40 * b) * k; o.tail += 25 * b * k;
+      o.earL += 8 * b * k; o.earR -= 8 * b * k; o.liftL += Math.max(0, b) * 8 * k; o.liftR += Math.max(0, -b) * 8 * k;
+    }]
+  };
+
+  // ---------- engine ----------
+  const ACT = new Set(); let last = 0, started = false, stage = null;
+  const ptr = { x: innerWidth / 2, y: innerHeight / 2 };
+  addEventListener('pointermove', e => { ptr.x = e.clientX; ptr.y = e.clientY; }, { passive: true });
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const loop = ts => { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; ACT.forEach(a => a._tick(dt)); requestAnimationFrame(loop); };
+
+  function css() {
+    if (document.getElementById('pc-css')) return;
+    const s = document.createElement('style'); s.id = 'pc-css';
+    s.textContent = `.pc{display:inline-block;line-height:0}.pc svg{width:100%;height:100%;overflow:visible;display:block}
+      #pc-stage{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:9999;overflow:hidden}
+      #pc-stage .pc{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;touch-action:manipulation;will-change:transform}
+      .pc-bub{position:absolute;left:0;top:0;display:none;background:#fff;color:#2B2B33;border:3px solid #2B2B33;border-radius:18px;
+        padding:9px 14px;max-width:260px;font:700 18px/1.3 system-ui,sans-serif;pointer-events:none;will-change:transform}
+      .pc-bub:after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-top:11px solid #2B2B33;border-bottom:0}`;
+    document.head.appendChild(s);
+  }
+  function getStage() { css(); if (!stage) { stage = document.createElement('div'); stage.id = 'pc-stage'; document.body.appendChild(stage); } return stage; }
+
+  function create(id, parent, opt) {
+    css(); opt = opt || {};
+    const size = opt.size || SIZE[id], H = size * 230 / 220, inStage = !!opt.stage;
+    const wrap = document.createElement('div'); wrap.className = 'pc ' + id;
+    wrap.style.width = size + 'px'; wrap.style.height = H + 'px';
+    parent.appendChild(wrap);
+    let bub = null; if (inStage) { bub = document.createElement('div'); bub.className = 'pc-bub'; parent.appendChild(bub); }
+    const s = {
+      t: 0, x: opt.x || 0, y: opt.y || 0, tx: null, ty: null, face: 1, faceT: 1, ph: 0, walkRes: null, g: null, gt: 0, gRes: null,
+      blink: 0, nb: rand(1, 3), tw: [0, 0], nt: rand(2, 5), look: { x: 0, y: 0 }, lookAt: null, expr: 'neutral', wander: false, wt: 3,
+      speaking: false, speed: size * GAIT[id].sp, view: 'front', mv: 0, timer: null, bt: null, rig: null, speakRes: null
+    };
+    const api = {
+      id, el: wrap, onTap: null,
+      set(name) {
+        s.expr = E[name] ? name : 'neutral'; wrap.innerHTML = render(id, E[s.expr], s.view);
+        const q = c => wrap.querySelector(c), svg = q('svg');
+        s.rig = { svg, bob: q('.bob'), mouth: q('.mouth'), eyes: [...wrap.querySelectorAll('.eye')], pupils: [...wrap.querySelectorAll('.pupil')],
+          earL: q('.ear-l'), earR: q('.ear-r'), tail: q('.tail'), armL: q('.arm-l'), armR: q('.arm-r'), fl: q('.foot-l'), fr: q('.foot-r'), lantern: q('.lantern'), glow: q('.glow'),
+          fl: q('.foot-l') || q('.leg-fl'), fr: q('.foot-r') || q('.leg-fr'), bl: q('.leg-bl'), br: q('.leg-br'), head: q('.head'), ear: q('.ear'), whisk: q('.whisk'), wl: q('.whisk-l'), wr: q('.whisk-r') };
+        return api;
+      },
+      mouth(shape) { if (s.rig && s.rig.mouth) s.rig.mouth.innerHTML = mouthSVG(id, shape); },
+      gesture(name) {
+        const g = G[name]; if (!g) return Promise.resolve();
+        if (s.gRes) s.gRes(); s.g = name; s.gt = 0;
+        return new Promise(r => { s.gRes = r; });
+      },
+      hop() { return api.gesture('hop'); }, wave() { return api.gesture('wave'); }, nod() { return api.gesture('nod'); },
+      shake() { return api.gesture('shake'); }, giggle() { return api.gesture('giggle'); }, spin() { return api.gesture('spin'); }, groom() { return api.gesture('groom'); }, stretch() { return api.gesture('stretch'); }, sniff() { return api.gesture('sniff'); }, dance() { api.set('excited'); return api.gesture('dance').then(() => api.set('happy')); },
+      walkTo(x, y) {
+        if (!inStage) return Promise.resolve();
+        if (s.walkRes) s.walkRes();
+        s.tx = x; s.ty = y == null ? s.y : Math.min(Math.max(y, H + 10), innerHeight - 6);
+        return new Promise(r => { s.walkRes = r; });
+      },
+      goTo(where) {
+        const w = innerWidth, m = size * .7 + 10;
+        return api.walkTo(where === 'left' ? m : where === 'right' ? w - m : w / 2, innerHeight - 8);
+      },
+      moveTo(x, y) { s.x = x; s.y = y; s.tx = null; return api; },
+      wander(on) { s.wander = on !== false; return api; },
+      lookAt(x, y) { s.lookAt = x == null ? null : { x, y }; return api; },
+      face(dir) { s.faceT = dir < 0 ? -1 : 1; return api; },
+      say(text, o) {
+        o = o || {}; api.set(o.expr || 'happy');
+        if (bub) { bub.textContent = text; bub.style.display = 'block'; }
+        const seq = visemes(text), end = E[s.expr].m; let i = 0;
+        clearInterval(s.timer); clearTimeout(s.bt); s.speaking = true;
+        if (o.speak && window.speechSynthesis) {
+          const u = new SpeechSynthesisUtterance(text); u.pitch = VOICE[id][0]; u.rate = VOICE[id][1]; speechSynthesis.cancel(); speechSynthesis.speak(u);
+        }
+        return new Promise(res => {
+          s.timer = setInterval(() => {
+            if (i < seq.length) api.mouth(seq[i++]);
+            else {
+              clearInterval(s.timer); api.mouth(end);
+              s.bt = setTimeout(() => { if (bub) bub.style.display = 'none'; s.speaking = false; }, o.hold || 2200); res();
+            }
+          }, 90);
+        });
+      },
+      cheer(stars) {
+        const l = CHEERS[id]; api.hop();
+        return api.say(l[Math.floor(Math.random() * l.length)] + (stars ? ' +' + stars + ' ⭐' : ''), { expr: 'excited' });
+      },
+      stop() { clearInterval(s.timer); clearTimeout(s.bt); s.speaking = false; if (bub) bub.style.display = 'none'; return api.set('neutral'); },
+      show() { wrap.style.display = ''; return api; }, hide() { wrap.style.display = 'none'; if (bub) bub.style.display = 'none'; return api; },
+      remove() { ACT.delete(api); wrap.remove(); if (bub) bub.remove(); },
+      _tick(dt) {
+        if (!s.rig) return; s.t += dt; const t = s.t;
+        let moving = false;
+        if (s.tx != null) {
+          const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx, dy), st = s.speed * dt;
+          if (d <= st + .5) { s.x = s.tx; s.y = s.ty; s.tx = null; if (s.walkRes) { const r = s.walkRes; s.walkRes = null; r(); } }
+          else { s.x += dx / d * st; s.y += dy / d * st; moving = true; if (Math.abs(dx) > 3) s.faceT = dx > 0 ? 1 : -1; }
+        }
+        if (inStage && s.tx == null) { s.y = Math.min(s.y, innerHeight - 6); s.x = Math.min(Math.max(s.x, -size), innerWidth + size); }
+        s.mv = moving ? .15 : s.mv - dt;
+        const wv = (s.mv > 0 && SIDEOK[id]) ? 'side' : 'front';
+        if (wv !== s.view) { s.view = wv; api.set(s.expr); }
+        if (moving) s.ph += dt * GAIT[id].r;
+        s.face += (s.faceT - s.face) * Math.min(1, dt * 12);
+        const o = { dy: 0, rot: 0, sx: 1, sy: 1, armL: 4, armR: 4, tail: 0, earL: 0, earR: 0, flip: 1, liftL: 0, liftR: 0, lant: 0, whisk: 0, head: 0 };
+        const [br, ba] = BREATH[id], b = Math.sin(t * br); o.sy += ba * b; o.sx -= ba * .5 * b;
+        o.armL += 2 * Math.sin(t * 1.7); o.armR += 2 * Math.sin(t * 1.7 + 1);
+        const ex = s.expr, fast = ex === 'thinking' ? 4 : ex === 'excited' ? 7 : 1.8, amp = ex === 'thinking' ? 20 : ex === 'excited' ? 18 : 10;
+        o.tail += amp * Math.sin(t * fast);
+        o.whisk = 1.5 * Math.sin(t * 2.1);
+        o.lant = 6 * Math.sin(t * 3) + (ex === 'excited' ? 10 * Math.sin(t * 9) : 0);
+        if (moving) {
+          const p = s.ph, sn = Math.sin(p);
+          if (s.view === 'side') { o.dy -= Math.abs(sn) * 3; o.rot += 1.5 * Math.sin(p * 2); } else { o.dy -= Math.abs(sn) * 8; o.rot += 3 * sn; }
+          o.armL += 28 * sn; o.armR -= 28 * sn;
+          o.liftL += Math.max(0, sn) * 10; o.liftR += Math.max(0, -sn) * 10; o.earL += 6 * Math.sin(p * 2); o.earR += 6 * Math.sin(p * 2 + .6); o.tail += 8 * Math.sin(p * .5);
+        }
+        if (ex === 'listening') o.earL += 5 * Math.sin(t * 5), o.earR += 5 * Math.sin(t * 5 + 1);
+        if (s.g) {
+          s.gt += dt; const g = G[s.g], p = s.gt / g[0];
+          if (p >= 1) { s.g = null; if (s.gRes) { const r = s.gRes; s.gRes = null; r(); } } else g[1](p, o, s.gt);
+        }
+        s.nt -= dt; if (s.nt <= 0) { s.tw[Math.random() < .5 ? 0 : 1] = .5; s.nt = rand(2, 6); }
+        s.tw = s.tw.map(v => Math.max(0, v - dt));
+        o.earL += s.tw[0] > 0 ? 16 * Math.sin(s.tw[0] * 18) : 0; o.earR -= s.tw[1] > 0 ? 16 * Math.sin(s.tw[1] * 18) : 0;
+        s.nb -= dt; if (s.nb <= 0) { s.blink = .16; s.nb = rand(2, 5); }
+        let bs = 1; if (s.blink > 0) { s.blink -= dt; bs = 1 - .92 * Math.sin(Math.max(0, 1 - s.blink / .16) * Math.PI); }
+        // look
+        const r = wrap.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * .4;
+        let lt = { x: 0, y: 0 };
+        const tgt = s.lookAt || (opt.lookAtPointer === false ? null : ptr);
+        if (tgt) { const vx = tgt.x - cx, vy = tgt.y - cy, m = Math.max(Math.hypot(vx, vy), 140); lt = { x: vx / m * s.face, y: vy / m }; }
+        if (moving) lt = { x: .8, y: 0 };
+        s.look.x += (lt.x - s.look.x) * Math.min(1, dt * 8); s.look.y += (lt.y - s.look.y) * Math.min(1, dt * 8);
+        // wander
+        if (s.wander && inStage && !moving && !s.g && !s.speaking) {
+          s.wt -= dt;
+          if (s.wt <= 0) {
+            const k = Math.random(); s.wt = rand(2, 6);
+            if (k < .7) api.walkTo(rand(size * .7, innerWidth - size * .7), rand(Math.max(H + 20, innerHeight * .5), innerHeight - 8));
+            else api.gesture(IDLEG[id][Math.floor(Math.random() * IDLEG[id].length)]);
+          }
+        }
+        // apply
+        const R = s.rig, B = BASE[id], pv = PIV[id], tf = (a, p) => `rotate(${a.toFixed(1)} ${p[0]} ${p[1]})`;
+        R.bob.setAttribute('transform', `translate(0 ${o.dy.toFixed(1)}) translate(100 ${B}) rotate(${o.rot.toFixed(1)}) scale(${o.sx.toFixed(3)} ${o.sy.toFixed(3)}) translate(-100 -${B})`);
+        if (R.fl) R.fl.setAttribute('transform', `translate(0 ${(-o.liftL).toFixed(1)})`);
+        if (R.fr) R.fr.setAttribute('transform', `translate(0 ${(-o.liftR).toFixed(1)})`);
+        if (R.armL) R.armL.setAttribute('transform', tf(o.armL, pv.armL));
+        if (R.armR) R.armR.setAttribute('transform', tf(-o.armR, pv.armR));
+        if (R.earL) R.earL.setAttribute('transform', tf(o.earL, pv.earL));
+        if (R.earR) R.earR.setAttribute('transform', tf(o.earR, pv.earR));
+        if (R.tail && pv.tail) R.tail.setAttribute('transform', tf(o.tail, pv.tail));
+        if (R.lantern) { R.lantern.setAttribute('transform', tf(o.lant, pv.lantern)); R.glow.setAttribute('opacity', (.35 + .15 * Math.sin(t * 13) + (ex === 'thinking' ? .2 * Math.sin(t * 25) : 0)).toFixed(2)); }
+        if (R.wl) { const wp = id === 'pip' ? 127 : 115; R.wl.setAttribute('transform', tf(o.whisk, [70, wp])); R.wr.setAttribute('transform', tf(-o.whisk, [130, wp])); }
+        if (s.view === 'side') {
+          const gp = GAIT[id], sp = SPIV[id], p = s.ph;
+          [['fl', 0], ['fr', Math.PI], ['bl', Math.PI], ['br', 0]].forEach(([k, off]) => {
+            const L = R[k]; if (!L) return;
+            const sn = Math.sin(p + off), ln = Math.max(0, -Math.cos(p + off));
+            L.setAttribute('transform', `translate(0 ${(-ln * gp.l).toFixed(1)}) ${tf(gp.a * sn * (moving ? 1 : 0), sp[k])}`);
+          });
+          if (R.head) R.head.setAttribute('transform', tf(o.head + (moving ? 3 * Math.sin(p * 2 + .8) : 0), sp.head));
+          if (R.tail) R.tail.setAttribute('transform', tf(o.tail * .6 + (moving ? 6 * Math.sin(p) : 0), sp.tail));
+          if (R.ear) R.ear.setAttribute('transform', tf(o.earL, sp.ear));
+          if (R.lantern) R.lantern.setAttribute('transform', tf(-o.rot * 3 + 10 * Math.sin(p * 2 + 1) * (moving ? 1 : .3), sp.lantern));
+          if (R.whisk) R.whisk.setAttribute('transform', tf(o.whisk * 2, sp.whisk));
+        }
+        R.eyes.forEach(e => {
+          if (e.dataset.arc) return; const x = e.dataset.cx, y = e.dataset.cy;
+          e.setAttribute('transform', `translate(${x} ${y}) scale(1 ${bs.toFixed(2)}) translate(-${x} -${y})`);
+        });
+        const eo = E[ex], k = PUPK[id], lr = LOOKR[id];
+        R.pupils.forEach(p => p.setAttribute('transform', `translate(${(eo.px * k + s.look.x * lr).toFixed(1)} ${(eo.py * k + s.look.y * lr).toFixed(1)})`));
+        R.svg.style.transform = `scaleX(${(s.face * o.flip).toFixed(3)})`;
+        if (inStage) {
+          wrap.style.transform = `translate(${(s.x - size / 2).toFixed(1)}px,${(s.y - H).toFixed(1)}px)`;
+          if (bub && bub.style.display !== 'none') {
+            const bx = Math.min(Math.max(s.x, 140), innerWidth - 140), by = s.y - H * .95 + o.dy;
+            bub.style.transform = `translate(${bx.toFixed(0)}px,${by.toFixed(0)}px) translate(-50%,-100%)`;
+          }
+        }
+      }
+    };
+    wrap.addEventListener('pointerdown', () => {
+      if (api.onTap) api.onTap();
+      const pool = TAP[id], k = pool[Math.floor(Math.random() * pool.length)];
+      api.gesture(k);
+    });
+    api.set('neutral'); ACT.add(api);
+    if (!started) { started = true; requestAnimationFrame(loop); }
+    return api;
+  }
+
+  // in-place character inside your own element (animated, does not roam)
+  function mount(el, id, opt) { return create(id, el, Object.assign({ stage: false }, opt)); }
+
+  // on-screen actor; one per character, walks in from the left
+  const actors = {};
+  function character(id, opt) {
+    opt = opt || {};
+    if (actors[id]) return actors[id];
+    const size = SIZE[id], slot = { pip: 90, popoosh: 260, stillwater: 470 }[id] || 150;
+    const a = create(id, getStage(), { stage: true, x: -size, y: innerHeight - 8, size });
+    actors[id] = a;
+    if (opt.enter === false) a.moveTo(slot, innerHeight - 8); else a.walkTo(slot, innerHeight - 8).then(() => a.wave());
+    return a;
+  }
+
+  window.Characters = { mount, character, actors, expressions: Object.keys(E), gestures: Object.keys(G), shapes: ['rest','smile','big','A','E','O','U','M','F','L','TH','S','wave'], hideAll() { for (const k in actors) actors[k].hide(); } };
+  window.character = character;
+})();
+</script><script>
+/* ---------- Wonder Lab content ----------
+   Every mystery: hook (what Pip notices), q (the question), c (choices [emoji,label]), a (answer index),
+   k (3 clues [emoji,line]), r (reveal emoji), f (the surprising fact), more (follow-up mysteries), sfx. */
+const ZONES = {
+  tide: { name: 'Tide Pools', e: '🦀', open: true, amb: 'waves',
+    intro: 'The Tide Pools! Crabs, sea stars, and secrets. Pick a mystery!' },
+  sky: { name: 'Sky Tower', e: '🔭', open: true, amb: 'wind',
+    intro: "The Sky Tower! Let's look up and wonder. Pick a mystery!" },
+  tinker: { name: 'Tinker Shed', e: '⚙️', open: true, amb: 'room',
+    intro: 'The Tinker Shed! Gears, magnets, and gadgets. How do things work? Pick a mystery!' },
+  kitchen: { name: 'Kitchen Lab', e: '🧁', open: true, amb: 'room',
+    intro: 'The Kitchen Lab! Science is hiding in our food. Pick a mystery!' },
+  cave: { name: 'Time Cave', e: '🦕', open: true, amb: 'room',
+    intro: 'The Time Cave! Dinosaurs, pyramids, and long, long ago. Pick a mystery!' },
+  garden: { name: 'Pattern Garden', e: '🌻', open: true, amb: 'wind',
+    intro: 'The Pattern Garden! Nature is full of shapes and numbers. Pick a mystery!' },
+  grove: { name: 'Sound Grove', e: '🥁', open: true, amb: 'wind',
+    intro: 'The Sound Grove! Boom, squeak, whoosh. Listen closely and pick a mystery!' }
+};
+
+
+/* Hand-drawn pictures for things with no good emoji (used as 'art:<name>'). */
+const ART = {
+  seesaw: '<svg viewBox="0 0 100 100" role="img" aria-label="a seesaw with a small kid and a big grown-up"><ellipse cx="50" cy="90" rx="44" ry="4" fill="#6FB27F" opacity=".5"/><path d="M50 62 L38 88 L62 88 Z" fill="#E9705E"/><circle cx="50" cy="62" r="3" fill="#8A3F35"/><g transform="rotate(-14 50 62)"><rect x="6" y="57" width="88" height="7" rx="3.5" fill="#C98A4B"/><rect x="14" y="49" width="3" height="9" rx="1.5" fill="#8A5A2B"/><rect x="72" y="49" width="3" height="9" rx="1.5" fill="#8A5A2B"/><circle cx="23" cy="42" r="5" fill="#F2C9A0"/><rect x="18.5" y="47" width="9" height="11" rx="4" fill="#5BA4D6"/><circle cx="63" cy="27" r="7.5" fill="#E8B88E"/><rect x="55.5" y="35" width="15" height="23" rx="6" fill="#7C6BB3"/></g></svg>',
+  bottles: '<svg viewBox="0 0 100 100" role="img" aria-label="three bottles with a little, some, and lots of water"><g stroke="#4A7F99" stroke-width="2.5" stroke-linejoin="round"><path d="M14 30 h10 v8 q8 6 8 16 v32 q0 4 -4 4 h-18 q-4 0 -4 -4 v-32 q0 -10 8 -16 z" fill="#E6F3F8"/><path d="M45 30 h10 v8 q8 6 8 16 v32 q0 4 -4 4 h-18 q-4 0 -4 -4 v-32 q0 -10 8 -16 z" fill="#E6F3F8"/><path d="M76 30 h10 v8 q8 6 8 16 v32 q0 4 -4 4 h-18 q-4 0 -4 -4 v-32 q0 -10 8 -16 z" fill="#E6F3F8"/></g><path d="M7.5 80 h25 v6 q0 2.7 -2.7 2.7 h-19.6 q-2.7 0 -2.7 -2.7 z" fill="#4FA3D8"/><path d="M38.5 65 h25 v21 q0 2.7 -2.7 2.7 h-19.6 q-2.7 0 -2.7 -2.7 z" fill="#4FA3D8"/><path d="M69.5 50 h25 v36 q0 2.7 -2.7 2.7 h-19.6 q-2.7 0 -2.7 -2.7 z" fill="#4FA3D8"/><g stroke="#9FD0E6" stroke-width="2.5" fill="none" stroke-linecap="round"><path d="M22 14 q4 6 0 12"/><path d="M53 14 q4 6 0 12"/><path d="M84 14 q4 6 0 12"/></g></svg>',
+  ramp: '<svg viewBox="0 0 100 100" role="img" aria-label="a box being rolled up a ramp into a truck"><defs><marker id="wl-ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#5BA4D6"/></marker></defs><rect x="58" y="34" width="38" height="42" rx="3" fill="#E9705E"/><rect x="62" y="40" width="30" height="30" rx="2" fill="#F6D6CF"/><circle cx="66" cy="80" r="6" fill="#3A3A42"/><circle cx="88" cy="80" r="6" fill="#3A3A42"/><path d="M8 86 L60 70 L60 74 L8 90 Z" fill="#C98A4B"/><g transform="rotate(-17 30 72)"><rect x="20" y="56" width="18" height="16" rx="2" fill="#B98A5E"/><path d="M29 56 v16 M20 64 h18" stroke="#8A5A2B" stroke-width="1.6"/></g><path d="M14 66 q8 -12 22 -16" stroke="#5BA4D6" stroke-width="3" fill="none" stroke-linecap="round" marker-end="url(#wl-ah)"/></svg>'
+};
+
+const MYST = {
+  t1: { zone: 'tide', scene: '🏖️', sfx: 'rustle',
+    hook: 'Look! Funny tracks in the sand. Somebody walked here!',
+    q: 'Whose tracks are these?',
+    c: [['🦀', 'a crab'], ['🐦', 'a seagull'], ['🐕', 'a dog']], a: 0,
+    k: [['↔️', 'The tracks go sideways, not forward!'], ['🦵', 'Lots of little pointy leg marks. Maybe eight legs!'], ['🕳️', 'The tracks go into a little hole by the water.']],
+    r: '🦀', f: 'Most crabs walk sideways, because their legs bend best that way.',
+    more: ['t5', 't2', 't10'] },
+  t2: { zone: 'tide', scene: '🪨', sfx: 'hum',
+    hook: 'Something with eight wiggly arms is hiding under this rock!',
+    q: 'How many hearts does an octopus have?',
+    c: [['❤️', 'one heart'], ['❤️❤️', 'two hearts'], ['❤️❤️❤️', 'three hearts']], a: 2,
+    k: [['🐙', 'An octopus has eight arms, and they all need lots of blood.'], ['🫧', 'It breathes with two gills, and each gill gets its own pump.'], ['💙', 'And its blood is blue, not red!']],
+    r: '🐙', f: 'An octopus has three hearts! Two pump blood to its gills, and one pumps blood to the rest of its body.',
+    more: ['t3', 't7', 't8'] },
+  t3: { zone: 'tide', scene: '⭐', sfx: 'hum',
+    hook: 'A sea star is hugging a clam. What is it doing?',
+    q: 'How does a sea star eat a clam?',
+    c: [['🦷', 'it bites with teeth'], ['😮', 'it pushes its tummy out'], ['🥄', 'it scoops with a spoon']], a: 1,
+    k: [['🚫', 'Sea stars have no teeth at all.'], ['💪', 'It pulls the clam shell open, just a tiny crack.'], ['👅', 'Then something soft slips inside the crack.']],
+    r: '⭐', f: 'A sea star pushes its stomach out of its mouth and into the clam shell. It eats the clam right there, then pulls its stomach back in!',
+    more: ['t4', 't2', 't5'] },
+  t4: { zone: 'tide', scene: '🌊', sfx: 'rustle',
+    hook: 'This sea star is crawling to find food. How does it know where to go?',
+    q: 'Does a sea star have a brain?',
+    c: [['🧠', 'yes, one brain'], ['🚫', 'no brain at all'], ['🧠🧠', 'two brains']], a: 1,
+    k: [['👁️', 'It has a tiny eye spot at the end of each arm.'], ['⭕', 'It has nerves shaped like a ring, going into every arm.'], ['⭐', 'Each arm can feel things all by itself.']],
+    r: '⭐', f: 'A sea star has no brain! It has a ring of nerves instead, and a little eye spot at the tip of each arm.',
+    more: ['t3', 't8', 't2'] },
+  t5: { zone: 'tide', scene: '🐚', sfx: 'rustle',
+    hook: "This little crab's house is getting too tight!",
+    q: 'What does a hermit crab do when its shell gets too small?',
+    c: [['🐚', 'finds a bigger shell'], ['🔨', 'builds a new shell'], ['😣', 'stays squished forever']], a: 0,
+    k: [['🏠', 'A hermit crab did not make its shell. It found it.'], ['🔍', 'It checks empty shells with its claws.'], ['🏃', 'Then it hops out of the old one, quick!']],
+    r: '🐚', f: 'A hermit crab moves into a bigger empty shell! Sometimes hermit crabs line up by size and all trade shells.',
+    more: ['t1', 't3', 't9'] },
+  t6: { zone: 'tide', scene: '🌊', sfx: 'whoosh',
+    hook: 'Taste the sea water. Bleh! So salty! Where did the salt come from?',
+    q: 'Why is the sea salty?',
+    c: [['😢', 'fish are crying'], ['⛰️', 'rain washes salt off rocks'], ['🧂', 'someone poured salt']], a: 1,
+    k: [['🌧️', 'Rain falls on mountains and rocks.'], ['🏞️', 'Rivers carry tiny bits of rock to the sea.'], ['☀️', 'The sun dries up water, but the salt stays behind.']],
+    r: '⛰️', f: 'Rain and rivers wash tiny bits of salt from rocks into the sea. The sun dries up water, but the salt stays. So the sea got salty over a very, very long time.',
+    more: ['t9', 's6', 't10'] },
+  t7: { zone: 'tide', scene: '🦈', sfx: 'whoosh',
+    hook: 'A shark swims by, so bendy and so fast!',
+    q: "What is a shark's skeleton made of?",
+    c: [['🦴', 'hard bone'], ['👂', 'bendy stuff, like your ears'], ['🪵', 'wood']], a: 1,
+    k: [['👂', "Wiggle the top of your ear. It's bendy, right?"], ['🌀', 'Sharks can twist and turn very quickly.'], ['🪶', 'Their skeleton is lighter than bone.']],
+    r: '🦈', f: "A shark's skeleton is made of cartilage. That's the same bendy stuff in your ears and the tip of your nose!",
+    more: ['t10', 't2', 't8'] },
+  t8: { zone: 'tide', scene: '🪸', sfx: 'hum',
+    hook: 'This anemone has stingy arms. But a little orange fish swims right inside!',
+    q: "Why doesn't the anemone sting the clownfish?",
+    c: [['🫧', 'it has a slimy coat'], ['🛡️', 'it wears armor'], ['😴', 'the anemone is asleep']], a: 0,
+    k: [['🐟', 'Other little fish do get stung.'], ['💧', "The clownfish's skin is covered in thick slime."], ['🏠', 'The clownfish moves in slowly, a little touch at a time.']],
+    r: '🐠', f: "A clownfish has a special slimy coat, so the anemone doesn't sting it. The anemone keeps it safe, and the clownfish helps keep the anemone clean.",
+    more: ['t4', 't7', 't5'] },
+  t9: { zone: 'tide', scene: '🏝️', sfx: 'whoosh',
+    hook: 'This morning the water was way up here. Now it is far away!',
+    q: 'Where does the water go at low tide?',
+    c: [['🥤', 'a giant drank it'], ['🌙', 'the Moon pulls it away'], ['🕳️', 'it fell into a hole']], a: 1,
+    k: [['🔁', 'The water comes back, about two times every day.'], ['🌕', "The Moon's pull tugs on the whole ocean."], ['🌍', 'The ocean bulges toward the Moon, so water moves away from some beaches.']],
+    r: '🌙', f: 'The Moon pulls on the ocean! The water piles up in some places and moves away from others. That is why the sea goes out and comes back, about two times a day.',
+    more: ['s3', 't6', 't5'] },
+  t10: { zone: 'tide', scene: '🌊', sfx: 'whoosh',
+    hook: 'Whoosh! A big spray shot up out of the water!',
+    q: 'How does a whale breathe?',
+    c: [['🐟', 'with gills, like a fish'], ['⛲', 'through a hole on its head'], ['🦵', 'through its tail']], a: 1,
+    k: [['🫁', 'Whales have lungs, just like you.'], ['⬆️', 'They swim up to the top to get air.'], ['💨', 'That spray is the whale breathing out!']],
+    r: '🐳', f: 'A whale breathes air through a blowhole on top of its head. It holds its breath when it dives, sometimes for a really long time!',
+    more: ['t7', 't2', 't6'] },
+
+  s1: { zone: 'sky', scene: '🌤️', sfx: 'chime',
+    hook: 'Look up! The whole sky is blue. Why blue, and not green or pink?',
+    q: 'Why is the sky blue?',
+    c: [['🌊', 'it reflects the sea'], ['☀️', 'the air scatters blue light'], ['🖌️', 'someone painted it']], a: 1,
+    k: [['🌈', 'Sunlight has all the colors mixed together.'], ['💨', 'The air is full of tiny, tiny bits, too small to see.'], ['🔵', 'Those bits bounce blue light all around the sky, much more than red.']],
+    r: '🔵', f: 'Sunlight has every color in it. The air bounces blue light all over the sky, more than the other colors, so the sky looks blue!',
+    more: ['s2', 's9', 's6'] },
+  s2: { zone: 'sky', scene: '🌅', sfx: 'chime',
+    hook: 'At the end of the day, the sky turns orange and red!',
+    q: 'Why is the sunset orange and red?',
+    c: [['🔥', 'the Sun catches fire'], ['🛣️', 'the light takes a long trip through the air'], ['🥱', 'the Sun gets tired']], a: 1,
+    k: [['🌅', 'At sunset, the Sun is low, near the edge of the sky.'], ['🛣️', 'Its light has to go through lots more air to reach you.'], ['🔵', 'On that long trip the blue gets bounced away, so reds and oranges are left.']],
+    r: '🌅', f: 'At sunset, the light takes a long trip through the air. The blue gets bounced away, and the orange and red light make it to your eyes.',
+    more: ['s1', 's8', 's4'] },
+  s3: { zone: 'sky', scene: '🌗', sfx: 'hum',
+    hook: 'Last night the Moon was right there. Now it is daytime. Hmm!',
+    q: 'Where does the Moon go in the daytime?',
+    c: [['😴', 'it goes to sleep'], ['🌗', 'it is often still up there'], ['🪐', 'it visits another planet']], a: 1,
+    k: [['🔄', 'The Moon goes around the Earth about once a month.'], ['☀️', 'The Sun is so bright it makes the Moon hard to notice.'], ['👀', 'Sometimes you can spot a pale Moon in the blue sky!']],
+    r: '🌙', f: 'The Moon is often up in the daytime too! The bright Sun makes it hard to notice. Other times it is on the other side of the Earth.',
+    more: ['t9', 's4', 's7'] },
+  s4: { zone: 'sky', scene: '☀️', sfx: 'hum',
+    hook: 'The Sun looks like a little circle in the sky. Is it really little?',
+    q: 'Which is bigger, the Sun or the Earth?',
+    c: [['🌍', 'the Earth'], ['☀️', 'the Sun'], ['⚖️', 'the same size']], a: 1,
+    k: [['🔭', 'The Sun is very, very far away.'], ['⚽', 'Far away things look small, like a ball way across a field.'], ['🌍', 'You could fit more than one hundred Earths in a row across the Sun.']],
+    r: '☀️', f: 'The Sun is much bigger! About a million Earths could fit inside it. It only looks small because it is so far away.',
+    more: ['s8', 's3', 's7'] },
+  s5: { zone: 'sky', scene: '⛈️', sfx: 'whoosh',
+    hook: 'Flash! Then, a little later... boom! A storm is coming.',
+    q: 'Why do we see lightning before we hear thunder?',
+    c: [['⚡', 'light is faster than sound'], ['🙈', 'thunder is shy'], ['🐢', 'clouds are slow']], a: 0,
+    k: [['⚡', 'Lightning and thunder really happen at the same time.'], ['🏎️', 'Light is the fastest thing there is.'], ['🔊', 'Sound is much slower, so it gets to you later.']],
+    r: '⚡', f: 'Light is super fast, and sound is slower. Count the seconds between the flash and the boom. About five seconds means the storm is about a mile away!',
+    more: ['s6', 's1', 's9'] },
+  s6: { zone: 'sky', scene: '☁️', sfx: 'whoosh',
+    hook: 'Clouds look soft and fluffy, like pillows in the sky.',
+    q: 'What are clouds made of?',
+    c: [['🧸', 'cotton fluff'], ['💧', 'tiny drops of water'], ['💨', 'smoke']], a: 1,
+    k: [['♨️', 'Steam from a hot pot floats up and makes a little cloud.'], ['❄️', 'High up it is cold, so water in the air turns into tiny drops.'], ['🌧️', 'When the drops join up and get heavy, they fall as rain.']],
+    r: '☁️', f: 'Clouds are made of tiny drops of water, or tiny bits of ice! Billions of them float together. When they get big and heavy, it rains.',
+    more: ['s9', 's5', 't6'] },
+  s7: { zone: 'sky', scene: '✨', sfx: 'chime',
+    hook: 'At night, the stars seem to blink and sparkle.',
+    q: 'Why do stars twinkle?',
+    c: [['😉', 'they are winking'], ['🌬️', 'moving air wiggles their light'], ['🔋', 'their batteries are low']], a: 1,
+    k: [['🧑‍🚀', "Astronauts up in space see stars that don't twinkle."], ['🌬️', 'Our air is always moving, warm and cold.'], ['〰️', 'Moving air bends the starlight a tiny bit, back and forth.']],
+    r: '⭐', f: 'Starlight passes through our moving air, which bends it back and forth. That makes the stars seem to twinkle. Up in space, they shine steady!',
+    more: ['s8', 's4', 's3'] },
+  s8: { zone: 'sky', scene: '🌌', sfx: 'chime',
+    hook: 'Stars come out at night. And the Sun shines all day.',
+    q: 'Is the Sun a star?',
+    c: [['⭐', 'yes, it is a star'], ['❌', 'no, it is not'], ['🌙', 'it is a moon']], a: 0,
+    k: [['🔥', 'Stars are giant balls of hot, glowing gas.'], ['☀️', 'The Sun is a giant ball of hot, glowing gas.'], ['📍', 'The Sun is just much closer to us than the other stars.']],
+    r: '☀️', f: 'Yes! The Sun is a star, the closest star to us. The other stars look tiny because they are super far away.',
+    more: ['s4', 's7', 's2'] },
+  s9: { zone: 'sky', scene: '🌦️', sfx: 'chime',
+    hook: 'It is sunny and rainy at the same time. Look, colors in the sky!',
+    q: 'What makes a rainbow?',
+    c: [['🌦️', 'sun shining through raindrops'], ['🎨', 'colored paint in the clouds'], ['🪄', 'a magic wand']], a: 0,
+    k: [['🌦️', 'Rainbows show up when it is sunny and rainy at once.'], ['💧', 'Each raindrop works like a tiny prism.'], ['🌈', 'It splits white sunlight into all its colors.']],
+    r: '🌈', f: 'Sunlight shines into raindrops, and each drop splits the light into colors: red, orange, yellow, green, blue, and violet. Stand with the Sun behind you to find one!',
+    more: ['s1', 's6', 's10'] },
+  s10: { zone: 'sky', scene: '🌨️', sfx: 'chime',
+    hook: 'Snow is falling! Catch a snowflake and look closely.',
+    q: 'How many sides does a snowflake have?',
+    c: [['4️⃣', 'four'], ['6️⃣', 'six'], ['8️⃣', 'eight']], a: 1,
+    k: [['🧊', 'Snowflakes are made of tiny bits of ice.'], ['🐝', 'Ice grows in a shape like a honeycomb cell.'], ['⬡', 'A honeycomb cell has six sides.']],
+    r: '❄️', f: 'Six! Snowflakes grow from ice crystals with six sides, so they have six arms. And no two look exactly the same.',
+    more: ['s6', 's9', 's7'] },
+  m1: { zone: 'tinker', scene: '🧲', sfx: 'hum',
+    hook: 'This magnet is pulling on something! Click!',
+    q: 'What will a magnet pick up?',
+    c: [['📎', 'a paper clip'], ['🪵', 'a wooden block'], ['🥄', 'a plastic spoon']], a: 0,
+    k: [['🔩', 'Magnets pull on some kinds of metal.'], ['⛓️', 'They love iron and steel.'], ['📎', 'Paper clips are made of steel wire.']],
+    r: '📎', f: "Magnets pull on things made of iron or steel, like paper clips. They can't pull wood, plastic, or paper.",
+    more: ['m10', 'm7', 'm5'] },
+  m2: { zone: 'tinker', scene: '🧥', sfx: 'rustle',
+    hook: 'Zzzzip! The jacket closed up tight. How?',
+    q: 'How does a zipper close?',
+    c: [['🧴', 'with glue'], ['🦷', 'tiny teeth hook together'], ['🧲', 'with magnets']], a: 1,
+    k: [['🔍', 'Look closely. There are two rows of little bumps.'], ['🛷', 'The slider pushes the two rows together.'], ['🤝', 'Each little bump hooks into the bumps across from it.']],
+    r: '🤐', f: 'A zipper has two rows of tiny teeth. The slider pushes them together, so each tooth hooks into the teeth next to it. Pull the slider back, and it pries them apart!',
+    more: ['m10', 'm4', 'm1'] },
+  m3: { zone: 'tinker', scene: '🫧', sfx: 'chime',
+    hook: 'We blew bubbles with a square wand. But look, the bubbles are round!',
+    q: 'Why are bubbles always round?',
+    c: [['⭕', 'the wand makes them round'], ['🫧', 'the soap skin squeezes in evenly'], ['💨', 'the wind blows them round']], a: 1,
+    k: [['⬜', 'Even a square wand makes round bubbles.'], ['🎈', 'The soapy skin is stretchy, like a balloon.'], ['🤗', 'It squeezes in the same amount everywhere, like a hug from all sides.']],
+    r: '🫧', f: "A bubble's soapy skin squeezes in evenly from every side. A ball shape holds the air with the least skin, so bubbles end up round, even from a square wand!",
+    more: ['k8', 'm6', 's9'] },
+  m4: { zone: 'tinker', scene: 'art:seesaw', sfx: 'whoosh',
+    hook: 'A little kid and a big grown-up are on a seesaw. And it balances!',
+    q: 'How can a little kid lift a big grown-up on a seesaw?',
+    c: [['📏', 'sit far from the middle'], ['🦘', 'jump really hard'], ['🍪', 'eat lots of snacks']], a: 0,
+    k: [['📍', 'The middle part of a seesaw is called the pivot.'], ['💪', 'The farther you sit from the pivot, the more lifting power you have.'], ['🧍', 'The grown-up can scoot in close to the middle.']],
+    r: 'art:seesaw', f: 'A seesaw is a lever. Sitting far from the middle gives you more lifting power, so a little kid at the end can balance a big grown-up sitting close in.',
+    more: ['m9', 'm8', 'm5'] },
+  m5: { zone: 'tinker', scene: '📦', sfx: 'rustle',
+    hook: 'This box is so heavy! Pushing it on the floor is hard work.',
+    q: 'Why is a heavy box easier to move on wheels?',
+    c: [['🛞', 'wheels roll instead of rub'], ['🪄', 'wheels are magic'], ['🪶', 'the box gets lighter']], a: 0,
+    k: [['📦', 'Push a box on the floor. It scrapes and drags.'], ['🔥', 'That rubbing and dragging is called friction.'], ['🛞', 'A wheel rolls, so it hardly rubs at all.']],
+    r: '🛞', f: 'Dragging makes friction, a rubbing force that slows things down. Wheels roll instead of rub, so things move much more easily. The box still weighs the same!',
+    more: ['m9', 'm4', 'm8'] },
+  m6: { zone: 'tinker', scene: '🥫', sfx: 'hum',
+    hook: 'Two cups, tied together with a long string. Hello? Can you hear me?',
+    q: 'Can you talk through a string between two cups?',
+    c: [['🧵', 'yes, the string carries the sound'], ['🔇', 'no, string is silent'], ['🔋', 'only with batteries']], a: 0,
+    k: [['〰️', 'Sound is really shaking. It is called vibration.'], ['🥫', 'When you talk into a cup, the bottom of the cup shakes.'], ['🧵', 'A tight string passes the shaking to the other cup.']],
+    r: '🧵', f: 'Yes! Your voice makes the cup shake, and a tight string carries the shaking to the other cup. That cup shakes too, and turns it back into sound.',
+    more: ['s5', 'm3', 'm7'] },
+  m7: { zone: 'tinker', scene: '💡', sfx: 'chime',
+    hook: 'Click! The lamp turns on. Click! Off again.',
+    q: 'What makes a light bulb glow?',
+    c: [['🔌', 'electricity'], ['🔥', 'a tiny fire'], ['🪲', 'a bug inside']], a: 0,
+    k: [['🔘', 'Switch off: no light. Switch on: light!'], ['〰️', 'A wire brings electricity from the wall.'], ['💡', 'When electricity flows through the bulb, the bulb makes light.']],
+    r: '💡', f: 'Electricity flows through the bulb and makes it glow. Old bulbs heat a tiny wire until it shines. New LED bulbs make light without getting very hot.',
+    more: ['m1', 'm10', 's8'] },
+  m8: { zone: 'tinker', scene: '🚩', sfx: 'whoosh',
+    hook: 'The flag is way up at the top of a tall pole. Nobody climbed up there!',
+    q: 'How does a flag get to the top of a tall pole?',
+    c: [['🧗', 'someone climbs up'], ['🛞', 'a rope goes over a little wheel'], ['🪁', 'it flies up by itself']], a: 1,
+    k: [['🔝', 'At the very top of the pole, there is a little wheel.'], ['🪢', 'A rope loops over the wheel and comes back down.'], ['⬇️', 'Pull down on one side, and the other side goes up!']],
+    r: '🚩', f: 'A little wheel at the top is called a pulley. Pull down on the rope, and the flag goes up! Cranes use pulleys to lift heavy things too.',
+    more: ['m4', 'm9', 'm5'] },
+  m9: { zone: 'tinker', scene: '🚚', sfx: 'rustle',
+    hook: 'The movers have a super heavy piano to get into the truck!',
+    q: 'Which is easier: lifting it straight up, or rolling it up a ramp?',
+    c: [['⬆️', 'lifting straight up'], ['↗️', 'rolling up a ramp'], ['⚖️', 'they are the same']], a: 1,
+    k: [['📐', 'A ramp is a slanted path.'], ['🛤️', 'You go a longer way, but each push is smaller.'], ['🚚', 'Movers almost always bring a ramp.']],
+    r: 'art:ramp', f: 'A ramp takes a longer path, but each push is easier. That is why movers roll heavy things up ramps instead of lifting them straight up.',
+    more: ['m4', 'm5', 'm8'] },
+  m10: { zone: 'tinker', scene: '⏰', sfx: 'hum',
+    hook: 'Tick, tock, tick, tock. This old wind-up clock never stops!',
+    q: "What's inside a wind-up clock that turns the hands?",
+    c: [['⚙️', 'gears'], ['🐹', 'a tiny hamster'], ['💧', 'water']], a: 0,
+    k: [['⚙️', 'Inside are little wheels with teeth on the edges.'], ['🔄', 'When one wheel turns, its teeth push the next one.'], ['🌀', 'A wound-up spring gives them the energy to keep going.']],
+    r: '⚙️', f: 'Gears! Wheels with teeth push each other around. A wound-up spring gives them energy, and the gears turn the clock hands at just the right speed.',
+    more: ['m2', 'm8', 'm7'] },
+
+  k1: { zone: 'kitchen', scene: '🥤', sfx: 'chime',
+    hook: 'Clink, clink! The ice cubes are bobbing at the top of the drink.',
+    q: 'Why does ice float in water?',
+    c: [['🧊', 'ice is lighter for its size'], ['🏊', 'ice can swim'], ['🥤', 'the cup pushes it up']], a: 0,
+    k: [['❄️', 'Water spreads out a little when it freezes.'], ['📦', 'The same water takes up more space as ice.'], ['🪶', 'So a chunk of ice is lighter than the same amount of water.']],
+    r: '🧊', f: 'When water freezes, it spreads out and takes up more space. So ice is lighter than the same amount of water, and it floats!',
+    more: ['k9', 'k8', 's6'] },
+  k2: { zone: 'kitchen', scene: '🥣', sfx: 'hum',
+    hook: 'This little lump of dough sat in a warm spot, and now it is BIG!',
+    q: 'What makes bread dough puffy?',
+    c: [['🦠', 'tiny living yeast'], ['🎈', 'air from a pump'], ['🧈', 'butter']], a: 0,
+    k: [['🥄', 'Bakers mix yeast into the dough.'], ['🔬', 'Yeast are tiny living things, too small to see.'], ['🫧', 'They eat sugar and make little gas bubbles.']],
+    r: '🍞', f: 'Yeast are tiny living things. They eat sugar in the dough and give off gas bubbles, which make the dough rise and the bread puffy!',
+    more: ['k3', 'k7', 'k4'] },
+  k3: { zone: 'kitchen', scene: '🌽', sfx: 'drum',
+    hook: 'Pop! Pop pop pop! Something is jumping in the pot!',
+    q: 'Why does popcorn pop?',
+    c: [['💨', 'water inside turns to steam'], ['😱', 'it is scared of the heat'], ['🤏', 'someone squeezes it']], a: 0,
+    k: [['💧', 'Each kernel has a tiny drop of water inside.'], ['🔥', 'Heat turns the water into steam.'], ['💥', 'The steam pushes and pushes on the hard shell.']],
+    r: '🍿', f: 'Every kernel has a tiny drop of water inside. When it gets hot, the water turns to steam and pushes until, pop! The kernel bursts and turns inside out.',
+    more: ['k8', 'k2', 'k10'] },
+  k4: { zone: 'kitchen', scene: '🥄', sfx: 'rustle',
+    hook: 'We stirred a spoonful of sugar into water. Now we can not see it!',
+    q: 'Where does sugar go when you stir it into water?',
+    c: [['✨', 'it vanishes forever'], ['🔬', 'it breaks into bits too tiny to see'], ['🫣', 'it sinks and hides']], a: 1,
+    k: [['👅', 'Taste the water. It is sweet!'], ['🍬', 'So the sugar must still be in there.'], ['🔬', 'It broke into pieces much too small to see.']],
+    r: '🍬', f: 'The sugar dissolves! It breaks into pieces too tiny to see, and they spread all through the water. That is why the whole cup tastes sweet.',
+    more: ['t6', 'k1', 'k9'] },
+  k5: { zone: 'kitchen', scene: '🧅', sfx: 'rustle',
+    hook: 'Chop, chop. Hey, why are my eyes all watery?',
+    q: 'Why does cutting onions make your eyes water?',
+    c: [['😢', 'onions are sad'], ['💨', 'the onion lets out a stingy gas'], ['🔪', 'the knife is shiny']], a: 1,
+    k: [['🔪', 'Cutting breaks open tiny pockets inside the onion.'], ['🌫️', 'What comes out mixes and makes a gas.'], ['👀', 'The gas floats up to your eyes.']],
+    r: '🧅', f: 'Cutting an onion lets out a gas that floats up and stings your eyes. Your eyes make tears to wash it away!',
+    more: ['k6', 'k7', 'k2'] },
+  k6: { zone: 'kitchen', scene: '🍎', sfx: 'hum',
+    hook: 'We cut an apple and left it on the plate. Now it is turning brown!',
+    q: 'Why does a cut apple turn brown?',
+    c: [['🌞', 'it gets a suntan'], ['🌬️', 'air touches the inside'], ['👴', 'it got old fast']], a: 1,
+    k: [['🍎', 'Inside a whole apple, it stays white.'], ['🔪', 'Cutting lets air touch the inside.'], ['🍋', 'A little lemon juice keeps it white longer.']],
+    r: '🍏', f: 'When air touches the inside of a cut apple, it changes the apple and turns it brown. A squeeze of lemon juice slows it down.',
+    more: ['k5', 'k7', 'k10'] },
+  k7: { zone: 'kitchen', scene: '🥛', sfx: 'chime',
+    hook: 'Brrr! The milk lives in the cold fridge. Why not on the shelf?',
+    q: 'Why do we keep milk in the fridge?',
+    c: [['🦠', 'cold slows down germs'], ['🌑', 'milk likes the dark'], ['🐄', 'so cows can not find it']], a: 0,
+    k: [['🤢', 'Milk left out gets sour and smelly.'], ['🌡️', 'Tiny germs grow fast when it is warm.'], ['❄️', 'Cold makes them grow very, very slowly.']],
+    r: '❄️', f: 'Tiny germs make food spoil, and they grow fast when it is warm. Cold slows them way down, so milk stays fresh much longer in the fridge.',
+    more: ['k2', 'k1', 'k6'] },
+  k8: { zone: 'kitchen', scene: '🍲', sfx: 'whoosh',
+    hook: 'Blub, blub, blub! The pot of water is boiling and bubbling!',
+    q: 'What are the bubbles in boiling water?',
+    c: [['🚰', 'air from the faucet'], ['♨️', 'water turning into steam'], ['🐟', 'tiny fish']], a: 1,
+    k: [['🔥', 'The bubbles come when the water gets very hot.'], ['⬇️', 'The water at the bottom of the pot heats up first.'], ['⬆️', 'It turns into a gas, and the gas rises up.']],
+    r: '♨️', f: 'Those bubbles are steam! Water at the hot bottom of the pot turns into a gas, and the gas bubbles up to the top.',
+    more: ['k3', 's6', 'k1'] },
+  k9: { zone: 'kitchen', scene: '🥚', sfx: 'hum',
+    hook: 'We put an egg in a glass of plain water, and it sank. Now let us add lots of salt!',
+    q: 'What happens to an egg in very salty water?',
+    c: [['⬆️', 'it floats'], ['⬇️', 'it still sinks'], ['🐣', 'it hatches']], a: 0,
+    k: [['🥚', 'In plain water, an egg sinks to the bottom.'], ['🧂', 'Salt makes the water heavier.'], ['🙌', 'Heavier water pushes up harder.']],
+    r: '🥚', f: 'Salty water is heavier and pushes up harder, so the egg floats! That is also why it is easier to float in the ocean than in a pool.',
+    more: ['k1', 't6', 'k4'] },
+  k10: { zone: 'kitchen', scene: '🍫', sfx: 'chime',
+    hook: 'Uh oh. I held a chocolate in my hand, and now my fingers are all chocolatey!',
+    q: 'Why does chocolate melt in your hand?',
+    c: [['🤚', 'your hand is warm'], ['🙈', 'chocolate is shy'], ['💧', 'chocolate is thirsty']], a: 0,
+    k: [['🧊', 'Chocolate stays hard in the fridge.'], ['🌡️', 'Your body is warm, all the time.'], ['🍫', 'Chocolate melts at a temperature just a bit cooler than you.']],
+    r: '🍫', f: 'Chocolate melts at a temperature just below the warmth of your body. So it stays solid in the cupboard, but melts in your hand, and in your mouth!',
+    more: ['k3', 'k1', 'k6'] },
+
+  c1: { zone: 'cave', scene: '🦴', sfx: 'rustle',
+    hook: 'Look! A giant bone sticking out of the rock. Nobody has ever seen a living dinosaur!',
+    q: 'How do we know about dinosaurs if no one ever saw one?',
+    c: [['🦴', 'from fossils'], ['📷', 'from old photos'], ['🦖', 'a dinosaur told us']], a: 0,
+    k: [['⏳', 'Dinosaurs lived a very, very long time ago, before there were any people.'], ['🪨', 'When they died, some of their bones slowly turned to stone in the ground.'], ['⛏️', 'Scientists dig up those stone bones and study them.']],
+    r: '🦴', f: 'From fossils! Dinosaur bones, footprints, and even eggs slowly turned to stone over millions of years. Scientists dig them up to learn how dinosaurs lived.',
+    more: ['c10', 'c2', 'c3'] },
+  c2: { zone: 'cave', scene: '🥚', sfx: 'hum',
+    hook: 'Some dinosaurs laid eggs in nests, and some had feathers. That reminds me of somebody!',
+    q: 'Which animal alive today comes from the dinosaurs?',
+    c: [['🐦', 'birds'], ['🐈', 'cats'], ['🐟', 'fish']], a: 0,
+    k: [['🥚', 'Lots of dinosaurs laid eggs in nests.'], ['🪶', 'Scientists found dinosaur fossils with feathers!'], ['🦶', 'Some dinosaur footprints look a lot like big bird footprints.']],
+    r: '🐦', f: 'Birds! Birds come from a group of dinosaurs. So the chickens and sparrows you see are relatives of dinosaurs like T. rex.',
+    more: ['c10', 'c3', 'c1'] },
+  c3: { zone: 'cave', scene: '🦖', sfx: 'drum',
+    hook: 'Stomp, stomp, ROAR! Here comes the biggest meat-eater of all, T. rex!',
+    q: 'Did T. rex have long arms or short arms?',
+    c: [['💪', 'long arms'], ['🤏', 'short arms'], ['🚫', 'no arms at all']], a: 1,
+    k: [['🦖', 'T. rex had a giant head and huge jaws.'], ['🚌', 'Its body was about as long as a school bus.'], ['📏', "But its arms were only about as long as a grown-up's arms."]],
+    r: '🦖', f: "T. rex had short arms for its huge body, about as long as a grown-up's arms. But they were strong! Scientists still wonder what it used them for.",
+    more: ['c2', 'c1', 'c10'] },
+  c4: { zone: 'cave', scene: '🏜️', sfx: 'whoosh',
+    hook: 'Way out in the desert, giant triangle buildings poke up toward the sky!',
+    q: 'What were the giant pyramids in Egypt built from?',
+    c: [['🧱', 'big stone blocks'], ['🧊', 'ice'], ['🏖️', 'sand castles']], a: 0,
+    k: [['⏳', 'The pyramids were built more than 4,000 years ago.'], ['🚫', 'There were no trucks or cranes back then.'], ['🪢', 'Workers dragged heavy blocks on sleds, with ramps and ropes.']],
+    r: '🧱', f: 'The pyramids are made of huge stone blocks. Thousands of workers moved them more than 4,000 years ago, using sleds, ramps, and ropes. No machines!',
+    more: ['c9', 'c5', 'm9'] },
+  c5: { zone: 'cave', scene: '📜', sfx: 'rustle',
+    hook: 'Long, long ago there was no paper. But people still wanted to write things down!',
+    q: 'Before paper, what did people write on?',
+    c: [['🪨', 'wet clay'], ['📱', 'tablets with screens'], ['☁️', 'clouds']], a: 0,
+    k: [['⏳', 'Some of the oldest writing is more than 5,000 years old.'], ['✏️', 'People pressed little marks into something soft with a pointy stick.'], ['☀️', 'When it dried in the sun, it got hard, and the writing stayed.']],
+    r: '🪨', f: 'Some of the first writing was pressed into wet clay with a pointed stick. The clay dried hard, and some of those clay tablets are still around after 5,000 years!',
+    more: ['c7', 'c4', 'c8'] },
+  c6: { zone: 'cave', scene: '❄️', sfx: 'whoosh',
+    hook: 'Brrr! An enormous elephant-like animal, covered in long shaggy hair, is stomping through the snow!',
+    q: 'Why did woolly mammoths have such thick, shaggy hair?',
+    c: [['🧣', 'to stay warm'], ['💇', 'to look fancy'], ['🍪', 'to hide snacks']], a: 0,
+    k: [['🧊', 'Mammoths lived during the Ice Age.'], ['🏔️', 'Lots of the land was covered in snow and ice.'], ['🧥', 'Thick fur works like a warm winter coat.']],
+    r: '🦣', f: 'Woolly mammoths lived in the Ice Age, when it was very cold. Their shaggy fur and a thick layer of fat kept them warm, like a winter coat.',
+    more: ['c1', 'c7', 'k1'] },
+  c7: { zone: 'cave', scene: '🔦', sfx: 'hum',
+    hook: 'Shine the flashlight on the cave wall. Somebody painted here, a long, long time ago!',
+    q: 'What did people paint on cave walls long ago?',
+    c: [['🦬', 'animals'], ['🚗', 'cars'], ['📺', 'cartoons']], a: 0,
+    k: [['⏳', 'Some cave paintings are tens of thousands of years old.'], ['🏹', 'People painted the things they saw and hunted.'], ['🖐️', 'They used charcoal, colored dirt, and even their hands.']],
+    r: '🦬', f: 'Animals! Long-ago people painted horses, bison, and deer on cave walls, using charcoal and colored earth. Some paintings are more than 30,000 years old.',
+    more: ['c6', 'c5', 'c8'] },
+  c8: { zone: 'cave', scene: '⛏️', sfx: 'rustle',
+    hook: 'Scientists are digging carefully in the dirt. They found something tiny that belonged to a kid, thousands of years ago!',
+    q: 'What did kids play with thousands of years ago?',
+    c: [['🧸', 'dolls and balls'], ['🎮', 'video games'], ['📱', 'phones']], a: 0,
+    k: [['⛏️', 'Scientists who dig up old things are called archaeologists.'], ['🐴', 'They have found little clay animals and dolls.'], ['🌀', 'They found balls and spinning tops too.']],
+    r: '🧸', f: 'Kids long ago played with dolls, balls, spinning tops, and toy animals, a lot like some of your toys! Archaeologists have found toys that are thousands of years old.',
+    more: ['c5', 'c9', 'c7'] },
+  c9: { zone: 'cave', scene: '🪵', sfx: 'drum',
+    hook: 'Long, long ago, nobody had wheels. Not on carts, not on wagons, nowhere!',
+    q: 'Before wheels, how did people move heavy things?',
+    c: [['🪵', 'dragged them or rolled them on logs'], ['🚁', 'helicopters'], ['🚀', 'jetpacks']], a: 0,
+    k: [['⏳', 'The wheel was invented about 5,500 years ago.'], ['🛷', 'Before that, people dragged heavy loads on sleds.'], ['🪵', 'Logs under a heavy load can roll along.']],
+    r: '🛞', f: 'People dragged heavy things on sleds, or rolled them over logs. The wheel was invented about 5,500 years ago, and it changed everything!',
+    more: ['m5', 'c4', 'm9'] },
+  c10: { zone: 'cave', scene: '🔬', sfx: 'chime',
+    hook: 'Fossils are just stone colored. So how could anyone know what color a dinosaur was?',
+    q: 'How do scientists find out what color some dinosaurs were?',
+    c: [['🔬', 'tiny color clues in fossil feathers'], ['🔤', 'they guess from the name'], ['🦜', 'they ask a parrot']], a: 0,
+    k: [['🪨', 'Most fossils are just the color of stone.'], ['🪶', 'But a few fossils still have feathers pressed into the rock.'], ['🔬', 'With super strong microscopes, scientists find tiny color pieces inside.']],
+    r: '🦕', f: 'In some feathered fossils, scientists found tiny color pieces with super strong microscopes. That is how they learned one small dinosaur had a reddish, striped tail!',
+    more: ['c2', 'c1', 'c3'] },
+  p1: { zone: 'garden', scene: '🐝', sfx: 'hum',
+    hook: 'Buzz, buzz! The bees built a honeycomb, and every little room has the same shape!',
+    q: 'Why do bees build honeycomb with six-sided shapes?',
+    c: [['⬡', 'six sides fit together with no gaps'], ['6️⃣', 'bees can only count to six'], ['⭕', 'circles are too hard to draw']], a: 0,
+    k: [['⭕', 'Put circles side by side. See the gaps between them?'], ['⬡', 'Six-sided shapes fit together snugly, with no gaps.'], ['🍯', 'No gaps means less wax, and more room for honey.']],
+    r: '🍯', f: 'Six-sided shapes are called hexagons. They fit together with no gaps, and they use very little wax to hold lots of honey. Bees are great builders!',
+    more: ['p6', 's10', 'p2'] },
+  p2: { zone: 'garden', scene: '🌻', sfx: 'chime',
+    hook: 'Look at the middle of this giant sunflower. The seeds make a pattern!',
+    q: 'How are the seeds in a sunflower arranged?',
+    c: [['🌀', 'in spirals'], ['📏', 'in straight lines'], ['🎲', 'all jumbled up']], a: 0,
+    k: [['🔍', 'Look close at the middle of the flower.'], ['↪️', 'The rows of seeds curve around.'], ['🔁', 'Some curves go one way, and some go the other way.']],
+    r: '🌻', f: 'In spirals! Some spirals curve one way, and some curve the other way. Often there are 34 spirals one way and 55 the other. Those are special numbers called Fibonacci numbers.',
+    more: ['p6', 'p8', 'p4'] },
+  p3: { zone: 'garden', scene: '🦋', sfx: 'chime',
+    hook: 'A butterfly landed on a leaf. Look at its wings! Left wing… right wing…',
+    q: 'If you fold a butterfly picture in half, what happens?',
+    c: [['🪞', 'both sides match'], ['🔀', 'the sides are different'], ['💨', 'it disappears']], a: 0,
+    k: [['👈', 'Look at the spots on its left wing.'], ['👉', 'Now look at the right wing.'], ['🎯', 'The same spots are in the same places!']],
+    r: '🦋', f: 'Both sides match! That is called symmetry. Butterflies, leaves, and even your face are almost the same on both sides.',
+    more: ['p7', 'p9', 'p8'] },
+  p4: { zone: 'garden', scene: '🪵', sfx: 'rustle',
+    hook: 'Someone cut down an old tree, and the stump has circles inside, like a target!',
+    q: 'How can you tell how old a tree is?',
+    c: [['⭕', 'count the rings inside'], ['🍃', 'count the leaves'], ['📏', 'measure the shadow']], a: 0,
+    k: [['⭕', 'Inside the trunk, there are circles called rings.'], ['📅', 'Most trees grow one new ring every year.'], ['🎂', 'A bit like a birthday candle for each year!']],
+    r: '🌳', f: 'Count the rings! Most trees grow one new ring each year, so a stump with 50 rings is about 50 years old.',
+    more: ['p2', 'c1', 'p5'] },
+  p5: { zone: 'garden', scene: '🍀', sfx: 'hum',
+    hook: 'Lots of little green clover in the grass. People say a special kind is lucky!',
+    q: 'How many leaves does most clover have?',
+    c: [['3️⃣', 'three'], ['4️⃣', 'four'], ['5️⃣', 'five']], a: 0,
+    k: [['🍀', 'A four-leaf clover is special because it is rare.'], ['➖', 'Most clover has one less than that.'], ['☝️', 'Try counting the next clover you find!']],
+    r: '☘️', f: 'Three! Most clover has three little leaves. Four-leaf clovers are so rare, you might look at thousands before you find one.',
+    more: ['p8', 'p4', 'p3'] },
+  p6: { zone: 'garden', scene: '🐌', sfx: 'rustle',
+    hook: 'Slowly, slowly, a snail crawls by, carrying its house on its back!',
+    q: "What shape is a snail's shell?",
+    c: [['🌀', 'a spiral'], ['⬛', 'a square'], ['🔺', 'a triangle']], a: 0,
+    k: [['🔄', 'The shell winds around and around.'], ['🎯', 'It starts tiny in the middle.'], ['📈', 'It gets bigger as the snail grows.']],
+    r: '🐌', f: "A spiral! The snail's shell grows around and around as the snail grows, so the newest part is the biggest.",
+    more: ['p2', 'p1', 't5'] },
+  p7: { zone: 'garden', scene: '🐞', sfx: 'chime',
+    hook: 'A little ladybug is crawling on your finger. Count her spots!',
+    q: 'Can you tell how old a ladybug is by her spots?',
+    c: [['🏷️', 'no, spots show what kind she is'], ['🎂', 'yes, one spot each year'], ['🎨', 'spots wash off in the rain']], a: 0,
+    k: [['🤔', 'Lots of people think the spots are like birthdays.'], ['🔁', 'A ladybug keeps the same spots her whole grown-up life.'], ['🔢', 'Different kinds of ladybugs have different numbers of spots.']],
+    r: '🐞', f: 'No! The number of spots shows what kind of ladybug she is, not how old she is. A seven-spot ladybug always has seven spots.',
+    more: ['p3', 'p10', 'p9'] },
+  p8: { zone: 'garden', scene: '🌼', sfx: 'chime',
+    hook: 'Look at this little yellow buttercup. Let us count her petals!',
+    q: 'How many petals does a buttercup have?',
+    c: [['3️⃣', 'three'], ['5️⃣', 'five'], ['🔟', 'ten']], a: 1,
+    k: [['🌼', 'Buttercups are small, shiny yellow flowers.'], ['🖐️', 'The number of petals matches the fingers on one hand.'], ['🍎', 'Apple blossoms have that many too!']],
+    r: '🌼', f: 'Five! Lots of flowers, like buttercups and apple blossoms, have five petals. Count the petals next time you see a flower!',
+    more: ['p5', 'p2', 'p3'] },
+  p9: { zone: 'garden', scene: '🦓', sfx: 'whoosh',
+    hook: 'A herd of zebras! From far away, they all look the same.',
+    q: 'Do any two zebras have exactly the same stripes?',
+    c: [['🙅', 'no, each one is different'], ['🟰', 'yes, all the same'], ['🎨', 'they paint new stripes every day']], a: 0,
+    k: [['🔭', 'From far away, zebras look alike.'], ['🔍', 'Up close, each stripe pattern is different.'], ['👆', 'Just like your fingerprints are only yours!']],
+    r: '🦓', f: 'No two zebras have the same stripes! Each pattern is special, like a fingerprint. Scientists can even tell zebras apart by their stripes.',
+    more: ['p3', 'p7', 'p1'] },
+  p10: { zone: 'garden', scene: '🐜', sfx: 'rustle',
+    hook: 'Look! The ants are marching in a long line, straight to the crumbs!',
+    q: 'How do ants find the way to food?',
+    c: [['👃', 'they follow a smell trail'], ['🪧', 'they read signs'], ['🗺️', 'they use a map']], a: 0,
+    k: [['🐜', 'One ant finds the food first.'], ['🏠', 'On the way home, she leaves a smelly trail on the ground.'], ['👃', 'The other ants sniff the trail and follow it.']],
+    r: '🐜', f: 'Ants leave a smell trail for other ants to follow, so they march in a line right to the food. The more ants use the trail, the stronger it smells!',
+    more: ['p1', 'p7', 'k2'] },
+  g1: { zone: 'grove', scene: '🥁', sfx: 'drum',
+    hook: 'Boom! Boom! The big drum sounds deep. Tap, tap! The little drum sounds high.',
+    q: 'Why does a big drum sound lower than a small drum?',
+    c: [['🐢', 'its skin shakes more slowly'], ['😴', 'it is sleepy'], ['🏃', 'it is farther away']], a: 0,
+    k: [['〰️', 'Sound is really shaking, called vibration.'], ['🐢', 'Big things shake slowly.'], ['🎵', 'Slow shaking makes low sounds. Fast shaking makes high sounds.']],
+    r: '🥁', f: "A big drum's skin shakes more slowly, and slow shaking makes a low sound. A small drum shakes fast, so it makes a higher sound.",
+    more: ['g6', 'g7', 'm6'] },
+  g2: { zone: 'grove', scene: '🧑‍🚀', sfx: 'hum',
+    hook: 'An astronaut is floating in space. Hello? Can you hear me?',
+    q: 'Can you hear sound in outer space?',
+    c: [['🔇', 'no, it is silent'], ['🔊', 'yes, it is very loud'], ['🎵', 'only music']], a: 0,
+    k: [['💨', 'Sound travels by shaking the air.'], ['🌌', 'Space has almost no air at all.'], ['📻', 'Astronauts talk to each other with radios.']],
+    r: '🔇', f: 'No! Sound needs air, water, or something else to travel through, and space has almost no air. Astronauts talk to each other with radios.',
+    more: ['s7', 'g3', 'g5'] },
+  g3: { zone: 'grove', scene: '⛰️', sfx: 'whoosh',
+    hook: 'We shouted HELLO into the canyon. And it shouted back: hello… hello… hello!',
+    q: 'What is an echo?',
+    c: [['🔁', 'your sound bouncing back'], ['🧒', 'another kid copying you'], ['🗣️', 'the mountain talking']], a: 0,
+    k: [['📣', 'You shout into a big, empty space.'], ['🧱', 'The sound travels all the way to a far wall.'], ['🏀', 'Then it bounces back to your ears, like a ball.']],
+    r: '🔁', f: 'An echo is your own sound bouncing off something far away and coming back to you, like a ball bouncing off a wall.',
+    more: ['g4', 'g8', 'g2'] },
+  g4: { zone: 'grove', scene: '🌙', sfx: 'chime',
+    hook: 'It is dark night. Swoosh! A bat swoops down and catches a bug. How did it see?',
+    q: 'How do bats find bugs in the dark?',
+    c: [['👂', 'they listen for echoes'], ['🔦', 'they use flashlights'], ['🍕', 'they smell pizza']], a: 0,
+    k: [['🦇', 'Bats make squeaky sounds as they fly.'], ['🔉', 'The squeaks are too high for people to hear.'], ['🔁', 'The sound bounces off bugs and comes back to the bat.']],
+    r: '🦇', f: 'Bats squeak and listen for the echoes. The echoes tell them where bugs are, even in total darkness. That is called echolocation.',
+    more: ['g3', 'g5', 'g10'] },
+  g5: { zone: 'grove', scene: '🌊', sfx: 'whoosh',
+    hook: 'Listen! Deep in the ocean, a whale is singing a long, low song.',
+    q: 'How far can some whale songs travel?',
+    c: [['🌊', 'very far, across the ocean'], ['👣', 'just a few steps'], ['🚫', 'nowhere at all']], a: 0,
+    k: [['💧', 'Sound travels well through water.'], ['🐋', 'Big whales make very low sounds.'], ['📏', 'Low sounds can travel a long, long way.']],
+    r: '🐋', f: 'Very far! Sound travels well in water, and some whale calls can be heard hundreds of miles away.',
+    more: ['t10', 'g4', 'g2'] },
+  g6: { zone: 'grove', scene: '🎸', sfx: 'chime',
+    hook: 'Twang! Plunk! Two rubber bands, one stretched tight and one loose.',
+    q: 'Which rubber band sounds higher when you pluck it?',
+    c: [['⬆️', 'the tight one'], ['⬇️', 'the loose one'], ['🟰', 'they sound the same']], a: 0,
+    k: [['〰️', 'When you pluck a band, it shakes.'], ['⚡', 'A tight band snaps back and forth fast.'], ['🎵', 'Fast shaking makes a high sound.']],
+    r: '🎸', f: 'The tight one! Tight strings shake faster and make higher sounds. That is how guitar players tune their strings.',
+    more: ['g1', 'g7', 'm6'] },
+  g7: { zone: 'grove', scene: 'art:bottles', sfx: 'hum',
+    hook: 'Three bottles, with a little, some, and lots of water inside. Let us blow across the tops! Whoooo!',
+    q: 'Which bottle sounds lowest when you blow across it?',
+    c: [['🫙', 'the emptiest one'], ['🥛', 'the fullest one'], ['🟰', 'they all sound the same']], a: 0,
+    k: [['💨', 'When you blow, the air inside the bottle shakes.'], ['📦', 'The emptier the bottle, the more air is inside.'], ['🐢', 'A big space of air shakes slowly.']],
+    r: 'art:bottles', f: 'The emptiest bottle sounds lowest! It has the most air inside, and a big space of air shakes slowly, making a low sound. But if you tap the bottles instead, it works the other way around!',
+    more: ['g1', 'g6', 'k8'] },
+  g8: { zone: 'grove', scene: '🐚', sfx: 'whoosh',
+    hook: 'Hold this big seashell up to your ear. Whoosh… whoosh… Is that the ocean?',
+    q: 'When you hold a seashell to your ear, do you hear the ocean?',
+    c: [['🔁', 'no, it is sounds around you bouncing inside'], ['🌊', 'yes, the real ocean'], ['🦀', 'a tiny crab singing']], a: 0,
+    k: [['🏠', 'You can hear it even far away from the beach.'], ['🥤', 'A cup held to your ear sounds a lot like it.'], ['🔁', 'The shell catches quiet sounds around you and bounces them around inside.']],
+    r: '🐚', f: 'It is not the ocean! The shell catches the quiet noises around you, and they bounce around inside, making a whooshing sound. A cup does it too!',
+    more: ['g3', 't5', 'g10'] },
+  g9: { zone: 'grove', scene: '🌾', sfx: 'chime',
+    hook: 'Chirp, chirp, chirp! On a warm night, the crickets are singing in the grass.',
+    q: 'How do crickets chirp?',
+    c: [['🦗', 'rubbing their wings together'], ['👄', 'with their mouths'], ['📯', 'with tiny horns']], a: 0,
+    k: [['🤐', 'Crickets do not sing with their mouths.'], ['🪚', 'One of their wings has a bumpy edge.'], ['🪵', 'Rubbing across bumps makes a sound, like a stick along a fence.']],
+    r: '🦗', f: 'Crickets rub one wing against a bumpy edge on the other wing, like running a stick along a fence. And they chirp faster when it is warm!',
+    more: ['p10', 'g6', 'g4'] },
+  g10: { zone: 'grove', scene: '👂', sfx: 'drum',
+    hook: 'Close your eyes. Clap! Was that on your left side, or your right side?',
+    q: 'Why do we have two ears?',
+    c: [['↔️', 'to tell where sounds come from'], ['🔁', 'in case one falls off'], ['💎', 'to wear two earrings']], a: 0,
+    k: [['👈', 'Someone claps on your left side.'], ['⏱️', 'The sound reaches your left ear a tiny bit sooner, and a bit louder.'], ['🧠', 'Your brain compares your two ears.']],
+    r: '👂', f: 'Two ears help you tell where a sound is coming from! Your brain notices which ear hears it first and loudest.',
+    more: ['g4', 'g3', 'g8'] }
+};
+
+/* Mystery Box of the Day: one per day, three clues from blurry to clear. */
+const BOXES = [
+  { e: '🐔', name: 'a chicken', k: ['It has feathers.', 'It says cluck, cluck!', 'It lays eggs for breakfast.'], c: [['🐔', 'a chicken'], ['🐧', 'a penguin'], ['🦆', 'a duck'], ['🐄', 'a cow']] },
+  { e: '🍌', name: 'a banana', k: ['It is a food.', 'It is yellow and curved.', 'Monkeys love it, and you peel it.'], c: [['🌽', 'corn'], ['🍌', 'a banana'], ['🍋', 'a lemon'], ['🥕', 'a carrot']] },
+  { e: '🐘', name: 'an elephant', k: ['It is a very big animal.', 'It has big, floppy ears.', 'Its nose is a long trunk.'], c: [['🦏', 'a rhino'], ['🦒', 'a giraffe'], ['🐘', 'an elephant'], ['🐻', 'a bear']] },
+  { e: '🚂', name: 'a train', k: ['It takes people from place to place.', 'It rides on long metal tracks.', 'It goes choo choo!'], c: [['🚌', 'a bus'], ['✈️', 'a plane'], ['🚗', 'a car'], ['🚂', 'a train']] },
+  { e: '🌻', name: 'a sunflower', k: ['It grows in the ground.', 'When it is young, it turns to face the Sun.', 'It is a giant yellow flower, full of seeds.'], c: [['🌻', 'a sunflower'], ['🌳', 'a tree'], ['🌹', 'a rose'], ['🍄', 'a mushroom']] },
+  { e: '🐸', name: 'a frog', k: ['It lives near water.', 'It starts life as a tadpole.', 'It hops and says ribbit!'], c: [['🐟', 'a fish'], ['🐸', 'a frog'], ['🐢', 'a turtle'], ['🐇', 'a bunny']] },
+  { e: '☂️', name: 'an umbrella', k: ['You can carry it.', 'It opens up wide.', 'It keeps you dry in the rain.'], c: [['🎈', 'a balloon'], ['🧢', 'a cap'], ['☂️', 'an umbrella'], ['🪁', 'a kite']] },
+  { e: '🦉', name: 'an owl', k: ['It is awake at night.', 'It can turn its head almost all the way around.', 'It says hoo, hoo!'], c: [['🦇', 'a bat'], ['🐦', 'a bird'], ['🐱', 'a cat'], ['🦉', 'an owl']] },
+  { e: '🍎', name: 'an apple', k: ['It grows on a tree.', 'It can be red, green, or yellow.', 'It is crunchy, with seeds in the middle.'], c: [['🍎', 'an apple'], ['🍓', 'a strawberry'], ['🍒', 'cherries'], ['🍐', 'a pear']] },
+  { e: '🚀', name: 'a rocket', k: ['It goes up, up, up!', 'It is loud and fiery at the bottom.', 'It carries astronauts to space.'], c: [['✈️', 'a plane'], ['🚀', 'a rocket'], ['🎈', 'a balloon'], ['🚁', 'a helicopter']] }
+];
+
+const STARTERS = ['I wonder why…', 'What if…', 'How does…', "What's inside…"];
+
+/* ================= Wonder Lab ================= */
+(function () {
+  const $ = s => document.querySelector(s);
+  const screenEl = $('#screen');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const today = () => new Date().toISOString().slice(0, 10);
+  const pic = x => (typeof x === 'string' && x.startsWith('art:') && ART[x.slice(4)]) ? `<span class="art">${ART[x.slice(4)]}</span>` : x;
+
+  /* ---------- saved progress (this device only) ---------- */
+  const KEY = 'wonderlab.v1';
+  const DEF = () => ({ name: '', sessionLen: 5, ambient: true,
+    stats: { guesses: 0, changed: 0, clues: 0, mysteries: 0, questions: 0, bubbles: 0, taught: 0, boxes: 0 },
+    solved: {}, hall: [], jar: [], topics: {}, box: {} });
+  function load() {
+    try { const v = JSON.parse(localStorage.getItem(KEY)); if (v) { const d = DEF(); return Object.assign(d, v, { stats: Object.assign(d.stats, v.stats || {}) }); } } catch (e) { }
+    return DEF();
+  }
+  let S = load();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
+  function report(extra) {
+    const r = Object.assign({ subject: 'curiosity', app: 'wonderlab', t: Date.now() }, extra);
+    try { if (typeof window.reportPracticeResult === 'function') window.reportPracticeResult(r); } catch (e) { }
+    try { if (window.parent !== window && typeof window.parent.reportPracticeResult === 'function') window.parent.reportPracticeResult(r); } catch (e) { }
+  }
+
+  /* ---------- run control: leaving a screen cancels its talking ---------- */
+  let RUN = 0;
+  class Cancel extends Error { constructor() { super("cancelled"); this.name = "Cancel"; } }
+  const pending = new Set();
+  function newRun() {
+    RUN++;
+    try { speechSynthesis.cancel(); } catch (e) { }
+    pending.forEach(f => f()); pending.clear(); stopClips();
+    caption(null);
+    return RUN;
+  }
+  const guard = p => p.catch(e => { if (!(e instanceof Cancel)) console.error(e); });
+  const live = run => { if (run !== RUN) throw new Cancel(); };
+
+  /* ---------- voices ---------- */
+  const VOICES = { pip: { pitch: 1.55, rate: .95, name: 'Pip' }, popoosh: { pitch: 1.2, rate: .97, name: 'Popoosh' }, stillwater: { pitch: .75, rate: .82, name: 'Stillwater' } };
+  let voice = null, synthOK = false;
+  function pickVoice() {
+    try {
+      const vs = speechSynthesis.getVoices(); synthOK = true;
+      const pref = ['Samantha', 'Karen', 'Moira', 'Google US English', 'Microsoft Aria', 'Microsoft Jenny'];
+      voice = vs.find(v => pref.some(p => v.name.includes(p)) && v.lang.startsWith('en')) || vs.find(v => v.lang === 'en-US') || vs.find(v => v.lang.startsWith('en')) || null;
+    } catch (e) { synthOK = false; }
+  }
+  if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+
+  /* Kokoro clips: wonder-audio.json ({clips:{id:base64 mp3}}) published next to the page.
+     A line plays from clips only if every piece has one; otherwise the device voice reads it. */
+  const hid = t => { let h = 5381; for (const ch of t) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(36); };
+  const clipId = (who, t) => who + '/' + hid(t);
+  let AUD = null, voiceG = null, srcs = [];
+  const bufCache = new Map();
+  window.WL_DEBUG = { clipId, missing: new Set(), get loaded() { return AUD ? Object.keys(AUD).length : 0; }, setAudio(a) { AUD = a; } };
+  function loadClips() {
+    // the clips come in parts (wonder-audio-1.json, -2, …) so each file stays small
+    (async () => {
+      for (let n = 1; n <= 8; n++) {
+        try {
+          const r = await fetch(`wonder-audio-${n}.json`); if (!r.ok) break;
+          const j = await r.json(); if (!j || !j.clips) break;
+          AUD = Object.assign(AUD || {}, j.clips);
+        } catch (e) { break; }
+      }
+    })();
+  }
+  const hasClip = (who, t) => !!(AUD && AUD[clipId(who, t)]);
+  async function getBuf(id) {
+    if (bufCache.has(id)) return bufCache.get(id);
+    const bin = atob(AUD[id]), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const b = await new Promise((res, rej) => AC.decodeAudioData(u.buffer, res, rej));
+    bufCache.set(id, b); return b;
+  }
+  function stopClips() { srcs.forEach(x => { try { x.stop(); } catch (e) { } }); srcs = []; }
+  async function playClips(ids, fin) {
+    const bufs = await Promise.all(ids.map(getBuf));
+    if (!voiceG) { voiceG = AC.createGain(); voiceG.gain.value = 1; voiceG.connect(AC.destination); }
+    let t = AC.currentTime + .03;
+    for (const b of bufs) { // trim the MP3 encoder's lead-in and tail, then 40 ms between pieces
+      const x = AC.createBufferSource(), dur = Math.max(.05, b.duration - .08);
+      x.buffer = b; x.connect(voiceG); x.start(t, .02, dur); srcs.push(x); t += dur + .04;
+    }
+    return (t - AC.currentTime) * 1000;
+  }
+  function speak(text, who, pieces) {
+    return new Promise(res => {
+      let done = false, to;
+      const fin = () => { if (done) return; done = true; pending.delete(fin); clearTimeout(to); res(); };
+      pending.add(fin);
+      const parts = pieces || [text], ids = parts.map(p => clipId(who, p));
+      if (AUD && AC) {
+        const miss = parts.filter((p, i) => !AUD[ids[i]]);
+        if (!miss.length) {
+          stopClips();
+          playClips(ids).then(ms => { if (!done) to = setTimeout(fin, ms + 60); }).catch(() => { to = setTimeout(fin, 50); });
+          return;
+        }
+        miss.forEach(p => WL_DEBUG.missing.add(who + ': ' + p));
+      }
+      if (!synthOK) { to = setTimeout(fin, text.length * 62 + 500); return; }
+      to = setTimeout(fin, text.length * 120 + 4000);
+      try {
+        const u = new SpeechSynthesisUtterance(text), v = VOICES[who];
+        u.pitch = v.pitch; u.rate = v.rate; if (voice) u.voice = voice; u.lang = voice ? voice.lang : 'en-US';
+        u.onend = fin; u.onerror = fin; speechSynthesis.speak(u);
+      } catch (e) { fin(); }
+    });
+  }
+  let capT;
+  function caption(who, text) {
+    const c = $('#caption'); clearTimeout(capT);
+    if (!who) { c.classList.add('off'); return; }
+    c.innerHTML = `<b>${VOICES[who].name}</b>${esc(text)}`; c.classList.remove('off');
+  }
+  const CH = {};
+  async function talk(run, who, text, expr, pieces) {
+    live(run);
+    const a = CH[who];
+    if (a) a.show();
+    caption(who, text); duck(true);
+    const v = a ? a.say(text, { expr: expr || 'happy', hold: 600 }) : Promise.resolve();
+    await Promise.all([v, speak(text, who, pieces)]);
+    duck(false);
+    capT = setTimeout(() => caption(null), 1600);
+    live(run);
+  }
+
+  /* ---------- sound (all synthesized, no files) ---------- */
+  let AC = null, master, ambG, ambNodes = [], ambKind = null;
+  function initAudio() {
+    if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+    try {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      master = AC.createGain(); master.gain.value = .55; master.connect(AC.destination);
+      ambG = AC.createGain(); ambG.gain.value = 0; ambG.connect(master);
+    } catch (e) { AC = null; }
+  }
+  function tone(f, at, dur, type, vol, f2) {
+    if (!AC) return;
+    const t = AC.currentTime + (at || 0), o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol || .18, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+  }
+  let noiseBuf = null;
+  function noise(dur, ftype, f1, f2, vol, at) {
+    if (!AC) return;
+    if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const t = AC.currentTime + (at || 0), s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
+    s.buffer = noiseBuf; fl.type = ftype; fl.frequency.setValueAtTime(f1, t); fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = 1.2;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol || .2, t + dur * .3); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .05);
+  }
+  const SFX = {
+    pop() { tone(520, 0, .09, 'sine', .22, 1100); },
+    tap() { tone(700, 0, .06, 'triangle', .12, 900); },
+    flip() { tone(330, 0, .12, 'triangle', .14, 660); tone(880, .1, .12, 'sine', .08); },
+    sparkle() { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, i * .07, .3, 'triangle', .1)); },
+    sting() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, .45, 'triangle', .13)); tone(1568, .4, .6, 'sine', .07); },
+    chime() { tone(1319, 0, .5, 'sine', .12); tone(1760, .12, .6, 'sine', .09); },
+    whoosh() { noise(.6, 'bandpass', 500, 3500, .22); },
+    rustle() { noise(.18, 'highpass', 2500, 4000, .14); noise(.2, 'highpass', 2200, 3800, .12, .22); noise(.16, 'highpass', 2800, 4200, .1, .46); },
+    hum() { if (!AC) return; tone(140, 0, 1.3, 'sine', .14, 160); tone(210, .05, 1.2, 'sine', .07, 230); },
+    drum() { [0, .12, .24, .36, .48].forEach((t, i) => tone(110 + i * 8, t, .1, 'sine', .2, 60)); },
+    soft() { tone(660, 0, .25, 'sine', .08, 520); }
+  };
+  function setAmbient(kind) {
+    if (!AC || kind === ambKind) return;
+    ambKind = kind; ambNodes.forEach(n => { try { n.stop(); } catch (e) { } }); ambNodes = [];
+    if (!kind || !S.ambient) { ambG.gain.setTargetAtTime(0, AC.currentTime, .3); return; }
+    if (!noiseBuf) noise(.01, 'lowpass', 100, 100, 0);
+    const src = AC.createBufferSource(), fl = AC.createBiquadFilter(), lfo = AC.createOscillator(), lg = AC.createGain(), vg = AC.createGain();
+    src.buffer = noiseBuf; src.loop = true;
+    const P = { wind: ['bandpass', 700, 2.5, .09, 300], waves: ['lowpass', 520, .7, .13, 260], room: ['lowpass', 240, .7, .05, 60] }[kind] || ['lowpass', 520, .7, .13, 260];
+    fl.type = P[0]; fl.frequency.value = P[1]; fl.Q.value = P[2]; lfo.frequency.value = P[3]; lg.gain.value = P[4];
+    lfo.connect(lg); lg.connect(fl.frequency);
+    vg.gain.value = 1; src.connect(fl); fl.connect(vg); vg.connect(ambG);
+    src.start(); lfo.start(); ambNodes = [src, lfo];
+    ambG.gain.setTargetAtTime(.09, AC.currentTime, .8);
+  }
+  function duck(on) { if (AC && ambKind && S.ambient) ambG.gain.setTargetAtTime(on ? .025 : .09, AC.currentTime, .2); }
+
+  /* ---------- effects ---------- */
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function confetti(n) {
+    if (calm()) return;
+    const cols = ['var(--lantern)', 'var(--coral)', 'var(--leaf)', 'var(--sea)', 'var(--paper)'];
+    for (let i = 0; i < (n || 34); i++) {
+      const d = document.createElement('i'); d.className = 'confetti';
+      const ang = Math.random() * Math.PI * 2, dist = 140 + Math.random() * 260;
+      d.style.background = pick(cols); d.style.setProperty('--dx', Math.cos(ang) * dist + 'px'); d.style.setProperty('--dy', Math.sin(ang) * dist + 120 + 'px'); d.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
+      document.body.appendChild(d); setTimeout(() => d.remove(), 1400);
+    }
+  }
+  function fly(emoji, fromEl, toEl) {
+    if (!fromEl || !toEl || calm()) return;
+    const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect(), f = document.createElement('div');
+    f.className = 'flyer'; f.innerHTML = pic(emoji); f.style.left = (a.left + a.width / 2 - 30) + 'px'; f.style.top = (a.top + a.height / 2 - 36) + 'px';
+    document.body.appendChild(f);
+    requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transform = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px) scale(.35)`; f.style.opacity = '.2'; }));
+    setTimeout(() => f.remove(), 1100);
+  }
+
+  /* ---------- characters ---------- */
+  const stageY = () => innerHeight - 10;
+  const leftX = () => Math.max(66, Math.min(110, innerWidth * .09));
+  const rightX = () => innerWidth - Math.max(84, Math.min(130, innerWidth * .11));
+  function cast(which) { // which: {pip:'left'|'center'|null, popoosh:..., stillwater:...}
+    for (const id of ['pip', 'popoosh', 'stillwater']) {
+      const a = CH[id]; if (!a) continue;
+      const w = which[id];
+      if (!w) { a.hide(); a.moveTo(-200, stageY()); continue; }
+      a.show();
+      const x = w === 'left' ? leftX() : w === 'right' ? rightX() : innerWidth / 2;
+      a.walkTo(x, stageY());
+    }
+  }
+  function makeCast() {
+    if (CH.pip) return;
+    CH.pip = character('pip', { enter: false }); CH.popoosh = character('popoosh', { enter: false }); CH.stillwater = character('stillwater', { enter: false });
+    CH.pip.moveTo(-120, stageY()); CH.popoosh.moveTo(innerWidth + 160, stageY()); CH.stillwater.moveTo(-200, stageY()); CH.stillwater.hide();
+    const lines = { pip: ['Hee hee! That tickles!', 'Hmm... I wonder what we will find!', 'My lantern is glowing!'], popoosh: ['Mrrow! Hi!', 'Ooh, tricky one!', 'Let us crack it!'], stillwater: ['Hello, friend.', 'Nice and slow.', 'Mmm. I like questions.'] };
+    for (const id in CH) CH[id].onTap = () => { SFX.tap(); if (!busyTalking()) speakAside(id, pick(lines[id])); };
+  }
+  let asideOn = false;
+  const busyTalking = () => asideOn || (window.speechSynthesis && speechSynthesis.speaking);
+  async function speakAside(id, text) { asideOn = true; caption(id, text); CH[id].say(text, { expr: 'happy', hold: 500 }); await speak(text, id); asideOn = false; capT = setTimeout(() => caption(null), 1200); }
+  addEventListener('resize', () => { if (lastCast) cast(lastCast); });
+  let lastCast = null;
+  const setCast = c => { lastCast = c; cast(c); };
+
+  /* ---------- top bar ---------- */
+  function bar(label, showHome) { $('#where').textContent = label || ''; $('#homeBtn').hidden = !showHome; }
+  $('#homeBtn').onclick = () => { SFX.tap(); showIsland(); };
+  $('#soundBtn').onclick = () => { S.ambient = !S.ambient; save(); $('#soundBtn').style.opacity = S.ambient ? 1 : .45; initAudio(); const k = ambKind; ambKind = null; setAmbient(k || 'waves'); SFX.tap(); };
+  (function holdParent() {
+    const b = $('#parentBtn'), fill = b.querySelector('.fill'); let t0 = 0, raf = 0;
+    const stop = () => { cancelAnimationFrame(raf); fill.style.width = 0; t0 = 0; };
+    const step = () => { const p = (performance.now() - t0) / 2000; fill.style.width = Math.min(100, p * 100) + '%'; if (p >= 1) { stop(); showParent(); } else raf = requestAnimationFrame(step); };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); t0 = performance.now(); raf = requestAnimationFrame(step); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showParent(); } });
+  })();
+
+  function view(html, cls) { screenEl.innerHTML = `<div class="view ${cls || ''}"><div class="wrap">${html}</div></div>`; screenEl.firstChild.scrollTop = 0; return screenEl.firstChild; }
+  const waitClick = (els, filter) => new Promise(res => { els.forEach((el, i) => el.addEventListener('click', function h() { if (filter && !filter(i)) return; res(i); }, { once: false })); });
+
+  /* ---------- start ---------- */
+  let started = false, session = { count: 0, extended: false, greeted: false, lastTeach: -1, stickers: [] };
+  function showStart() {
+    bar('', false);
+    const v = view(`<div id="startPip" style="width:170px;height:178px"></div>
+      <h1>Wonder <span>Lab</span></h1>
+      <p>Guess, explore, and ask big questions with Pip, Popoosh and Stillwater.</p>
+      <button class="big" id="go">Let's explore!</button>`, 'start');
+    const mini = Characters.mount($('#startPip'), 'pip', { size: 170 }); mini.set('excited');
+    $('#go').onclick = () => {
+      initAudio(); pickVoice(); loadClips(); SFX.sparkle();
+      try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { } // unlocks speech on iPad
+      started = true; mini.remove(); makeCast();
+      $('#soundBtn').style.opacity = S.ambient ? 1 : .45;
+      showIsland();
+    };
+  }
+
+  /* ---------- island ---------- */
+  function zoneCount(z) { return Object.keys(MYST).filter(id => MYST[id].zone === z && S.solved[id]).length; }
+  function zoneTotal(z) { return Object.keys(MYST).filter(id => MYST[id].zone === z).length; }
+  function showIsland() {
+    const run = newRun(); bar('Wonder Island', false); setAmbient('waves');
+    const Zs = Object.entries(ZONES);
+    const openP = Zs.filter(([, z]) => z.open).map(([k, z]) => `<button class="place" data-z="${k}"><span class="e">${z.e}</span><span class="n">${z.name}</span><span class="s">${zoneCount(k)} of ${zoneTotal(k)} found</span></button>`).join('');
+    const fogP = Zs.filter(([, z]) => !z.open).map(([k, z]) => `<button class="place locked" data-z="${k}" aria-label="${z.name}, still foggy"><span class="e">${z.e}</span><span class="n">${z.name}</span></button>`).join('');
+    const boxDone = S.box.date === today() && S.box.done;
+    view(`<div class="toys">
+        <button class="toy box" id="tBox"><span class="e">🎁</span>Mystery Box${boxDone ? ' ✓' : ''}</button>
+        <button class="toy" id="tJar"><span class="e">🫙</span>Question Jar <span class="count">${S.jar.length}</span></button>
+        <button class="toy" id="tBook"><span class="e">📒</span>Notebook <span class="count">${Object.keys(S.solved).length}</span></button>
+        <button class="toy" id="tHall"><span class="e">🏆</span>Oops Gallery</button>
+      </div>
+      <div class="island"><div class="open">${openP}</div>${fogP ? `<div class="fogrow">${fogP}</div>` : ''}</div>`);
+    setCast({ pip: 'left', popoosh: 'right' });
+    screenEl.querySelectorAll('.place').forEach(b => b.onclick = () => {
+      const z = b.dataset.z; SFX.pop();
+      if (ZONES[z].open) showZone(z);
+      else guard(talk(newRun(), 'pip', `The ${ZONES[z].name} is still foggy. I'm exploring it! Let's try another place.`, 'puzzled'));
+    });
+    $('#tBox').onclick = () => { SFX.pop(); guard(playBox()); };
+    $('#tJar').onclick = () => { SFX.pop(); showJar(false); };
+    $('#tBook').onclick = () => { SFX.pop(); showNotebook(); };
+    $('#tHall').onclick = () => { SFX.pop(); showHall(); };
+    guard((async () => {
+      await sleep(700);
+      if (!session.greeted) {
+        session.greeted = true;
+        const hi = S.name && (!AUD || hasClip('pip', `Hi, ${S.name}!`)) ? `Hi, ${S.name}!` : 'Hi, explorer!';
+        await talk(run, 'pip', hi + " I'm Pip.", 'excited', [hi, "I'm Pip."]);
+        await talk(run, 'popoosh', "And I'm Popoosh! Let's find some mysteries.", 'happy');
+        await talk(run, 'pip', 'Where should we explore? Tap a place!', 'thinking');
+      } else await talk(run, 'pip', 'Where should we explore next?', 'thinking');
+    })());
+  }
+
+  /* ---------- zone ---------- */
+  function showZone(z) {
+    const run = newRun(), Z = ZONES[z]; bar(`${Z.e} ${Z.name}`, true); setAmbient(Z.amb);
+    const ids = Object.keys(MYST).filter(id => MYST[id].zone === z);
+    view(`<div class="zgrid">${ids.map(id => { const m = MYST[id], d = S.solved[id];
+      return `<button class="mtile ${d ? 'done' : ''}" data-id="${id}" aria-label="${esc(m.q)}"><span class="e">${pic(d ? m.r : m.scene)}</span>${d ? '' : '<span class="q">?</span>'}</button>`; }).join('')}</div>`);
+    setCast({ pip: 'left', popoosh: 'right' });
+    screenEl.querySelectorAll('.mtile').forEach(b => b.onclick = () => { SFX.pop(); startMystery(b.dataset.id); });
+    guard(talk(run, 'pip', Z.intro, 'excited'));
+  }
+
+  /* ---------- the core loop: Wonder, Guess, Explore, Reveal, New Question ---------- */
+  function startMystery(id) {
+    const solvedIds = Object.keys(S.solved).filter(k => k !== id);
+    if (session.count > 0 && session.count % 3 === 0 && session.lastTeach !== session.count && solvedIds.length >= 2) {
+      session.lastTeach = session.count; return guard(teachPip(newRun(), pick(solvedIds), id));
+    }
+    guard(playMystery(newRun(), id));
+  }
+  function choiceHTML(c) { return c.map(([e, l], i) => `<button class="choice" data-i="${i}" disabled><span class="e">${e}</span><span class="l">${esc(l)}</span></button>`).join(''); }
+
+  function shuffled(id) { // answers move around so the right one is never always in the same spot
+    const M = MYST[id], o = [0, 1, 2].sort(() => Math.random() - .5);
+    return Object.assign({}, M, { c: o.map(i => M.c[i]), a: o.indexOf(M.a) });
+  }
+  async function playMystery(run, id) {
+    const m = shuffled(id), Z = ZONES[m.zone];
+    bar(`${Z.e} ${Z.name}`, true); setAmbient(Z.amb);
+    view(`<h1 class="qline" id="q">${esc(m.q)}</h1>
+      <div class="play">
+        <div class="card" id="card"><span class="scene" id="scene">${pic(m.scene)}</span><span class="qmark">?</span></div>
+        <div class="clues" id="clues">${m.k.map((_, i) => `<button class="clue hidden" data-i="${i}" disabled aria-label="Clue ${i + 1}"><span class="e">?</span></button>`).join('')}</div>
+      </div>
+      <div class="choices" id="choices">${choiceHTML(m.c)}</div>
+      <div id="after" class="wrap"></div>`);
+    setCast({ pip: 'left', popoosh: 'right' });
+    const btns = [...screenEl.querySelectorAll('.choice')], clues = [...screenEl.querySelectorAll('.clue')];
+    const lock = on => btns.forEach(b => { b.disabled = on; b.classList.toggle('ready', !on); });
+    const tag = (i, who, txt) => { btns.forEach(b => { const t = b.querySelector('.tag.' + who); if (t) t.remove(); }); const s = document.createElement('span'); s.className = 'tag ' + who; s.textContent = txt; btns[i].appendChild(s); };
+    const label = i => m.c[i][1];
+
+    // 1. Wonder
+    await sleep(500); live(run);
+    (SFX[m.sfx] || SFX.hum)();
+    CH.pip.lookAt(innerWidth / 2, innerHeight * .35);
+    await talk(run, 'pip', m.hook, 'surprised');
+    await talk(run, 'pip', m.q, 'thinking');
+    for (let i = 0; i < m.c.length; i++) {
+      const last = i === m.c.length - 1;
+      btns[i].classList.add('lit'); await talk(run, 'pip', (last ? 'Or ' : '') + label(i) + '?', 'listening', last ? ['Or', label(i) + '?'] : [label(i) + '?']); btns[i].classList.remove('lit');
+    }
+    CH.pip.lookAt(null);
+
+    // 2. Guess
+    lock(false); CH.pip.set('listening');
+    guard(talk(run, 'pip', "What's your guess? Tap one!", 'listening'));
+    const g = await waitClick(btns); live(run);
+    lock(true); SFX.pop(); tag(g, 'you', 'your guess');
+    S.stats.guesses++; save();
+    await talk(run, 'pip', `${label(g)}? Ooh, interesting guess!`, 'happy', [label(g) + '?', 'Ooh, interesting guess!']);
+    const pg = Math.random() < .55 ? pick([0, 1, 2].filter(i => i !== m.a)) : m.a; // Pip is often wrong, on purpose
+    tag(pg, 'pip', "Pip's guess");
+    await talk(run, 'pip', pg === g ? `Hmm... my guess is ${label(pg)} too!` : `Hmm... my guess is ${label(pg)}.`, 'thinking', pg === g ? ['Hmm... my guess is', label(pg) + '.', 'too!'] : ['Hmm... my guess is', label(pg) + '.']);
+
+    // 3. Explore
+    await talk(run, 'pip', "Let's look for clues! Tap a question mark.", 'excited');
+    let opened = 0;
+    while (opened < m.k.length) {
+      clues.forEach(c => { if (c.classList.contains('hidden')) { c.disabled = false; c.classList.add('ready'); } });
+      const i = await waitClick(clues, i => clues[i].classList.contains('hidden') && !clues[i].disabled); live(run);
+      clues.forEach(c => { c.disabled = true; c.classList.remove('ready'); });
+      const c = clues[i]; c.classList.remove('hidden'); c.classList.add('open');
+      c.innerHTML = `<span class="e">${m.k[i][0]}</span><span>${esc(m.k[i][1])}</span>`;
+      SFX.flip(); S.stats.clues++; opened++; save();
+      await talk(run, 'pip', m.k[i][1], opened === 3 ? 'surprised' : 'thinking');
+    }
+    clues.forEach(c => c.disabled = false);
+    clues.forEach((c, i) => c.onclick = () => guard(talk(run, 'pip', m.k[i][1], 'thinking')));
+
+    // keep or change
+    await talk(run, 'pip', 'Now, do you want to keep your guess, or change it? Tap your answer!', 'thinking');
+    lock(false); CH.pip.set('listening');
+    const fin = await waitClick(btns); live(run);
+    lock(true); SFX.pop();
+    if (fin !== g) { S.stats.changed++; tag(fin, 'you', 'new guess'); }
+
+    // 4. Reveal
+    SFX.drum(); CH.pip.set('excited'); await sleep(700); live(run);
+    const card = $('#card'); card.classList.add('revealed'); card.querySelector('.qmark').remove();
+    $('#scene').innerHTML = pic(m.r); btns[m.a].classList.add('right');
+    SFX.sting(); confetti(); CH.popoosh.hop(); CH.pip.hop();
+    const right = fin === m.a;
+    if (right) await talk(run, 'pip', fin === g ? 'You figured it out!' : 'You changed your guess after the clues, and you got it! Great thinking!', 'excited');
+    else await talk(run, 'pip', `You guessed ${label(fin)}. Good thinking! It's really ${label(m.a)}!`, 'surprised', ['You guessed', label(fin) + '.', "Good thinking! It's really", label(m.a) + '.']);
+    $('#after').innerHTML = `<div class="fact"><span class="e">${pic(m.r)}</span><span>${esc(m.f)}</span></div>`;
+    await talk(run, 'pip', m.f, 'excited');
+    await talk(run, 'popoosh', pick(['Whoa! I did not know that!', 'No way! That is so cool!', 'Wow! Tell me more!']), 'surprised');
+    if (pg !== m.a) {
+      S.hall.unshift({ who: 'pip', ge: m.c[pg][0], gl: label(pg), te: m.c[m.a][0], tl: label(m.a), q: m.q, t: Date.now() });
+      await talk(run, 'pip', `And I guessed ${label(pg)}. I was wrong! That's my favorite part, because now I know something new.`, 'happy', ['And I guessed', label(pg) + '.', "I was wrong! That's my favorite part, because now I know something new."]);
+    }
+    if (g !== m.a) S.hall.unshift({ who: 'you', ge: m.c[g][0], gl: label(g), te: m.c[m.a][0], tl: label(m.a), q: m.q, t: Date.now() });
+    S.hall = S.hall.slice(0, 60);
+
+    // sticker
+    const first = !S.solved[id];
+    S.solved[id] = { g, fin, right, firstRight: g === m.a, t: Date.now() };
+    S.stats.mysteries++; S.topics[m.zone] = (S.topics[m.zone] || 0) + 1; save();
+    session.count++; session.stickers.push(id);
+    report({ subtopic: m.zone, item: id, guessed: true, changedGuess: fin !== g, cluesExplored: 3, firstGuessRight: g === m.a });
+    if (first) { fly(m.r, card, $('#homeBtn')); SFX.chime(); await talk(run, 'pip', 'A new sticker for your notebook!', 'happy'); }
+
+    // 5. New question
+    if (session.count >= S.sessionLen && !session.extended) return windDown(run);
+    await newQuestions(run, m);
+  }
+
+  async function newQuestions(run, m) {
+    const next = m.more.filter(k => MYST[k]).slice(0, 3);
+    $('#choices').remove(); $('.play').remove();
+    const after = $('#after');
+    after.insertAdjacentHTML('beforeend', `<div class="bubbles" id="bub">${next.map(k => `<button class="bubble" data-k="${k}" disabled><span class="e">${pic(MYST[k].scene)}</span><span class="l">${esc(MYST[k].q)}</span></button>`).join('')}
+      <button class="bubble own" data-k="own" disabled><span class="e">💭</span><span class="l">My own question!</span></button></div>`);
+    $('#q').textContent = 'What are you wondering?';
+    SFX.sparkle();
+    const bs = [...after.querySelectorAll('.bubble')];
+    await talk(run, 'pip', "Now I'm wondering more things! What are YOU wondering?", 'thinking');
+    for (let i = 0; i < bs.length; i++) {
+      bs[i].classList.add('lit');
+      await talk(run, 'pip', i === bs.length - 1 ? 'Or you can ask your very own question!' : MYST[bs[i].dataset.k].q, 'listening');
+      bs[i].classList.remove('lit');
+    }
+    bs.forEach(b => b.disabled = false);
+    guard(talk(run, 'pip', 'Pop a bubble!', 'listening'));
+    const i = await waitClick(bs); live(run);
+    bs[i].classList.add('popped'); SFX.pop();
+    await sleep(320);
+    const k = bs[i].dataset.k;
+    if (k === 'own') return showJar(true);
+    S.stats.bubbles++; save();
+    startMystery(k);
+  }
+
+  /* ---------- teach Pip ---------- */
+  async function teachPip(run, id, nextId) {
+    const m = shuffled(id); bar('Teach Pip', true);
+    view(`<h1 class="qline" id="q">${esc(m.q)}</h1>
+      <div class="card" style="width:100%"><span class="scene">${pic(m.scene)}</span><span class="qmark">?</span></div>
+      <div class="choices">${choiceHTML(m.c)}</div><div id="after" class="wrap"></div>`);
+    setCast({ pip: 'left', popoosh: 'right' });
+    const btns = [...screenEl.querySelectorAll('.choice')];
+    await sleep(400);
+    await talk(run, 'pip', 'Oh no! I forgot something we found. Can you teach me?', 'puzzled');
+    await talk(run, 'pip', m.q, 'thinking');
+    btns.forEach(b => { b.disabled = false; b.classList.add('ready'); }); CH.pip.set('listening');
+    const i = await waitClick(btns); live(run);
+    btns.forEach(b => { b.disabled = true; b.classList.remove('ready'); });
+    btns[m.a].classList.add('right'); SFX.pop();
+    S.stats.taught++; save();
+    if (i === m.a) { SFX.sparkle(); CH.pip.hop(); await talk(run, 'pip', 'Yes! Thank you, teacher! Now I remember.', 'excited'); }
+    else await talk(run, 'pip', "Hmm, let's peek in our notebook together.", 'thinking');
+    $('#after').innerHTML = `<div class="fact"><span class="e">${pic(m.r)}</span><span>${esc(m.f)}</span></div>`;
+    await talk(run, 'pip', m.f, 'happy');
+    await talk(run, 'pip', 'Okay, back to our new mystery!', 'excited');
+    await sleep(300);
+    return playMystery(run, nextId);
+  }
+
+  /* ---------- gentle stop ---------- */
+  async function windDown(run) {
+    bar('Rest time', true); setAmbient('waves');
+    const st = session.stickers.slice(-8);
+    view(`<h1 class="qline">Today's discoveries</h1>
+      <div class="grid" style="display:flex;flex-wrap:wrap;justify-content:center">${st.map((id, i) => `<button class="sticker" data-id="${id}" style="--tilt:${(i % 2 ? 3 : -3)}deg"><span class="e">${pic(MYST[id].r)}</span><span class="l">${esc(MYST[id].q)}</span></button>`).join('')}</div>
+      <div class="btnrow" style="justify-content:center"><button class="big" id="bye">Bye for now</button><button class="big soft" id="more">One more mystery</button></div>`);
+    setCast({ pip: 'left', stillwater: 'center', popoosh: 'right' });
+    CH.pip.set('gentle');
+    screenEl.querySelectorAll('.sticker').forEach(b => b.onclick = () => guard(talk(RUN, 'pip', MYST[b.dataset.id].f, 'happy')));
+    $('#bye').onclick = () => guard(goodbye(newRun()));
+    $('#more').onclick = () => { session.extended = true; SFX.pop(); const z = MYST[st[st.length - 1]].zone; showZone(z); };
+    await sleep(900);
+    await talk(run, 'stillwater', "Pip's lantern is getting sleepy.", 'gentle');
+    await talk(run, 'stillwater', 'Can you tell a grown-up one thing you discovered today?', 'gentle');
+    await talk(run, 'pip', 'I learned so much with you!', 'happy');
+  }
+  async function goodbye(run) {
+    bar('', false); setAmbient('waves');
+    view(`<h1 class="qline">See you next time, explorer!</h1><div class="empty">Your stickers and questions are saved on this device.</div><button class="big soft" id="again">Start again</button>`, 'start');
+    setCast({ pip: 'left', stillwater: 'center', popoosh: 'right' });
+    $('#again').onclick = () => { session = { count: 0, extended: false, greeted: false, lastTeach: -1, stickers: [] }; showIsland(); };
+    CH.pip.wave(); CH.popoosh.wave(); CH.stillwater.nod();
+    await talk(run, 'stillwater', 'Rest your brain. Questions grow while you sleep.', 'gentle');
+    await talk(run, 'pip', 'Bye bye!', 'happy');
+  }
+
+  /* ---------- Mystery Box of the Day ---------- */
+  function boxOfDay() { const d = Math.floor(Date.now() / 864e5); return BOXES[d % BOXES.length]; }
+  async function playBox() {
+    const run = newRun(), B = boxOfDay(); bar('🎁 Mystery Box', true); setAmbient('waves');
+    view(`<h1 class="qline" id="q">What's inside the box?</h1>
+      <div class="mbox shake" id="mbox"><div class="lid"></div><div class="body"><div class="win"><span class="item" id="item" style="filter:brightness(0) blur(14px)">${B.e}</span></div></div></div>
+      <div class="dots" id="dots"><i></i><i></i><i></i></div>
+      <div class="choices" id="choices">${choiceHTML(B.c)}</div>
+      <div class="btnrow" style="justify-content:center"><button class="big soft" id="nextClue" hidden>Another clue, please!</button></div>`);
+    setCast({ pip: 'left', popoosh: 'right' });
+    const btns = [...screenEl.querySelectorAll('.choice')], item = $('#item'), dots = [...screenEl.querySelectorAll('#dots i')], nc = $('#nextClue');
+    const blur = ['brightness(0) blur(9px)', 'brightness(0) blur(3px)', 'brightness(0) blur(0)'];
+    await sleep(400); SFX.hum();
+    await talk(run, 'pip', "The Mystery Box of the Day is wiggling! What's inside? I'll give you clues.", 'excited');
+    let used = 0, g = -1;
+    for (let k = 0; k < 3 && g < 0; k++) {
+      used = k + 1; dots[k].classList.add('on'); item.style.filter = blur[k]; SFX.flip();
+      btns.forEach(b => { b.disabled = true; b.classList.remove('ready'); }); nc.hidden = true;
+      await talk(run, 'pip', `Clue ${k + 1}: ${B.k[k]}`, 'thinking', [['Clue one.', 'Clue two.', 'Clue three.'][k], B.k[k]]);
+      btns.forEach(b => { b.disabled = false; b.classList.add('ready'); });
+      if (k < 2) {
+        nc.hidden = false;
+        await talk(run, 'pip', 'Do you know? Tap your guess, or ask for another clue.', 'listening');
+        const r = await Promise.race([waitClick(btns), new Promise(res => nc.onclick = () => res(-1))]); live(run);
+        if (r >= 0) g = r; else SFX.tap();
+      } else {
+        await talk(run, 'pip', 'What do you think it is?', 'listening');
+        g = await waitClick(btns); live(run);
+      }
+    }
+    nc.hidden = true; btns.forEach(b => { b.disabled = true; b.classList.remove('ready'); });
+    const ans = B.c.findIndex(c => c[0] === B.e);
+    S.stats.guesses++; S.stats.boxes++; S.box = { date: today(), done: true }; save();
+    const tg = document.createElement('span'); tg.className = 'tag you'; tg.textContent = 'your guess'; btns[g].appendChild(tg);
+    SFX.drum(); await sleep(700); live(run);
+    $('#mbox').classList.remove('shake'); $('#mbox').classList.add('open'); item.style.filter = 'none'; item.style.transform = 'scale(1.15)';
+    btns[ans].classList.add('right'); SFX.sting(); confetti(); CH.popoosh.hop();
+    if (g === ans) { const tail = ['Only one clue! Amazing detective work!', 'Two clues, and you got it! Great listening!', 'You used all the clues, like a real scientist!'][used - 1]; await talk(run, 'pip', `It's ${B.name}! ${tail}`, 'excited', ["It's", B.name + '.', tail]); }
+    else { await talk(run, 'pip', `You guessed ${B.c[g][1]}. Good try! It's ${B.name}!`, 'surprised', ['You guessed', B.c[g][1] + '.', "Good try! It's", B.name + '.']); S.hall.unshift({ who: 'you', ge: B.c[g][0], gl: B.c[g][1], te: B.e, tl: B.name, q: 'Mystery Box', t: Date.now() }); save(); }
+    report({ subtopic: 'box', item: B.name, cluesUsed: used, firstGuessRight: g === ans });
+    await talk(run, 'popoosh', 'A new box comes tomorrow!', 'happy');
+  }
+
+  /* ---------- notebook & oops gallery ---------- */
+  function showNotebook() {
+    const run = newRun(); bar('📒 Notebook', true); setAmbient('waves');
+    const ids = Object.keys(S.solved);
+    view(ids.length ? `<div class="grid">${ids.map((id, i) => `<button class="sticker" data-id="${id}" style="--tilt:${[-3, 2, -1, 3][i % 4]}deg"><span class="e">${pic(MYST[id].r)}</span><span class="l">${esc(MYST[id].q)}</span></button>`).join('')}</div>`
+      : `<div class="empty">Solve a mystery to get your first sticker!</div>`);
+    setCast({ pip: 'left', popoosh: 'right' });
+    screenEl.querySelectorAll('.sticker').forEach(b => b.onclick = () => { SFX.tap(); guard(talk(newRun(), 'pip', MYST[b.dataset.id].f, 'happy')); });
+    guard(talk(run, 'pip', ids.length ? 'Your notebook! Tap a sticker to hear what we found.' : "Our notebook is empty. Let's go find a mystery!", 'happy'));
+  }
+  function showHall() {
+    const run = newRun(); bar('🏆 Oops Gallery', true); setAmbient('waves');
+    view(S.hall.length ? S.hall.map((h, i) => `<button class="hall" data-i="${i}"><span class="who">${h.who === 'pip' ? 'Pip' : 'You'}</span><span class="e">${h.ge}</span><span class="arrow">→</span><span class="e">${h.te}</span><span class="txt">${esc(h.q)}</span></button>`).join('')
+      : `<div class="empty">No oops guesses yet. Pip has some soon, he guesses wrong a lot!</div>`);
+    setCast({ pip: 'left', popoosh: 'right' });
+    screenEl.querySelectorAll('.hall').forEach(b => b.onclick = () => { const h = S.hall[+b.dataset.i]; SFX.tap(); guard(talk(newRun(), 'pip', `${h.who === 'pip' ? 'I' : 'You'} guessed ${h.gl}, but it was ${h.tl}! Now we know.`, 'happy', [h.who === 'pip' ? 'I guessed' : 'You guessed', h.gl + '.', 'But it was', h.tl + '.', 'Now we know!'])); });
+    guard(talk(run, 'pip', 'The Oops Gallery! These are guesses that surprised us. Scientists guess wrong all the time. That is how they learn!', 'excited'));
+  }
+
+  /* ---------- Question Jar ---------- */
+  const IDB = {
+    db: null,
+    open() { return new Promise((res, rej) => { if (this.db) return res(this.db); try { const r = indexedDB.open('wonderlab', 1); r.onupgradeneeded = () => r.result.createObjectStore('q'); r.onsuccess = () => { this.db = r.result; res(this.db); }; r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); },
+    async put(k, v) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('q', 'readwrite'); t.objectStore('q').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); },
+    async get(k) { const db = await this.open(); return new Promise((res, rej) => { const r = db.transaction('q').objectStore('q').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+  };
+  function jarSVG() {
+    return `<div class="jar" id="jar"><svg viewBox="0 0 170 210" aria-hidden="true"><rect x="40" y="6" width="90" height="26" rx="8" style="fill:var(--coral)"/>
+      <path d="M34 40 Q34 32 46 32 L124 32 Q136 32 136 40 L136 48 Q160 60 160 100 L160 180 Q160 204 136 204 L34 204 Q10 204 10 180 L10 100 Q10 60 34 48 Z" style="fill:var(--paper2);stroke:var(--ink2)" stroke-width="4" opacity=".75"/>
+      <path d="M26 92 Q26 70 40 62" style="stroke:var(--paper)" stroke-width="6" fill="none" stroke-linecap="round" opacity=".7"/></svg>
+      <div class="stars">${S.jar.map(() => '<i>★</i>').join('')}</div></div>`;
+  }
+  function showJar(asking) {
+    const run = newRun(); bar('🫙 Question Jar', true); setAmbient('waves');
+    view(`<div class="jarwrap">${jarSVG()}<div style="display:flex;flex-direction:column;gap:12px;align-items:center">
+        <h1 class="qline" style="max-width:14ch">${S.jar.length} ${S.jar.length === 1 ? 'question' : 'questions'} in the jar</h1>
+        <button class="big" id="askBtn">I have a question!</button></div></div><div id="askArea" class="wrap"></div>`);
+    setCast({ pip: 'left', stillwater: 'right' });
+    $('#askBtn').onclick = () => { SFX.pop(); guard(ask(newRun())); };
+    guard((async () => {
+      if (asking) return ask(run);
+      await talk(run, 'stillwater', 'This is your Question Jar. I keep all your questions safe.', 'gentle');
+      await talk(run, 'stillwater', 'Every question is a little treasure.', 'happy');
+    })());
+  }
+  async function addToJar(entry, run) {
+    S.jar.push(entry); S.stats.questions++; save();
+    report({ subtopic: 'question', asked: true });
+    const stars = screenEl.querySelector('.jar .stars'); if (stars) stars.insertAdjacentHTML('beforeend', '<i>★</i>');
+    const h = screenEl.querySelector('.qline'); if (h) h.textContent = `${S.jar.length} ${S.jar.length === 1 ? 'question' : 'questions'} in the jar`;
+    SFX.chime(); confetti(18); CH.pip.hop();
+    $('#askArea').innerHTML = ''; const ab = $('#askBtn'); if (ab) ab.hidden = false;
+    await talk(run, 'stillwater', 'Your question is safe in the jar.', 'gentle');
+    await talk(run, 'pip', "Let's ask a grown-up together, and find the answer!", 'excited');
+  }
+  async function ask(run) {
+    $('#askBtn').hidden = true;
+    const area = $('#askArea');
+    await talk(run, 'stillwater', 'Ooh, a question! I love questions.', 'happy');
+    // try the microphone first; inside some apps it is not allowed, so a grown-up can write it instead
+    let stream = null;
+    try { if (navigator.mediaDevices && window.MediaRecorder) stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { stream = null; }
+    live(run);
+    if (stream) {
+      area.innerHTML = `<div class="ask" style="align-items:center"><button class="rec" id="rec">Tap to talk</button><div class="note" id="recNote">Tap, say your question, then tap again.</div></div>`;
+      const rec = $('#rec');
+      const goP = new Promise(r => rec.onclick = r);
+      await Promise.race([talk(run, 'stillwater', 'Tap the button, and tell me your question.', 'gentle'), goP]);
+      await goP; newRun(); run = RUN;
+      const chunks = [], mr = new MediaRecorder(stream);
+      mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+      mr.start(); rec.classList.add('on'); rec.textContent = 'Listening…'; CH.stillwater.set('listening'); CH.pip.set('listening');
+      const stopAt = setTimeout(() => rec.click(), 20000);
+      await new Promise(r => rec.onclick = r); clearTimeout(stopAt);
+      await new Promise(r => { mr.onstop = r; mr.stop(); });
+      stream.getTracks().forEach(t => t.stop()); live(run);
+      const key = 'q' + Date.now(); let saved = true;
+      try { await IDB.put(key, new Blob(chunks, { type: mr.mimeType || 'audio/webm' })); } catch (e) { saved = false; }
+      return addToJar({ t: Date.now(), audio: saved ? key : null, text: '' }, run);
+    }
+    area.innerHTML = `<div class="ask"><div class="note"><b>Grown-up:</b> ask what he's wondering and write it down in his words.</div>
+      <div class="starters">${STARTERS.map(s => `<button type="button">${esc(s)}</button>`).join('')}</div>
+      <textarea id="qText" aria-label="His question" placeholder="I wonder why…"></textarea>
+      <div class="btnrow"><button class="big" id="qSave" style="font-size:20px;padding:12px 26px">Put it in the jar</button></div></div>`;
+    const ta = $('#qText');
+    area.querySelectorAll('.starters button').forEach(b => b.onclick = () => { SFX.tap(); ta.value = b.textContent.replace('…', ' '); ta.focus(); });
+    const savedP = new Promise(r => $('#qSave').onclick = () => { if (ta.value.trim()) r(); else { ta.focus(); SFX.soft(); } });
+    await Promise.race([talk(run, 'stillwater', 'Tell your grown-up your question. They can write it in the jar for you.', 'gentle'), savedP]);
+    CH.stillwater.set('listening');
+    await savedP; live(run); newRun(); run = RUN;
+    return addToJar({ t: Date.now(), audio: null, text: ta.value.trim().slice(0, 300) }, run);
+  }
+
+  /* ---------- Parent Corner ---------- */
+  function showParent() {
+    newRun(); Characters.hideAll();
+    const p = document.createElement('div'); p.id = 'parent';
+    const st = S.stats, topics = Object.entries(S.topics).sort((a, b) => b[1] - a[1]);
+    const recent = Object.entries(S.solved).sort((a, b) => b[1].t - a[1].t).slice(0, 3).map(([id]) => MYST[id]);
+    const firstRight = Object.entries(S.solved).filter(([id, s]) => MYST[id] && ('firstRight' in s ? s.firstRight : s.g === MYST[id].a)).length;
+    p.innerHTML = `<div class="inner">
+      <div class="row" style="justify-content:space-between"><h2>Parent Corner</h2><button class="pbtn" id="pClose">Back to Wonder Lab</button></div>
+      <section><h3>What he's doing</h3>
+        <div class="tiles">
+          <div class="tile"><b>${st.mysteries}</b><span>mysteries explored</span></div>
+          <div class="tile"><b>${st.guesses}</b><span>guesses made</span></div>
+          <div class="tile"><b>${st.clues}</b><span>clues opened</span></div>
+          <div class="tile"><b>${st.changed}</b><span>times he changed his guess after clues</span></div>
+          <div class="tile"><b>${st.questions}</b><span>own questions in the jar</span></div>
+          <div class="tile"><b>${st.bubbles}</b><span>follow-up questions chosen</span></div>
+          <div class="tile"><b>${st.taught}</b><span>times he taught Pip</span></div>
+          <div class="tile"><b>${st.boxes}</b><span>mystery boxes opened</span></div>
+        </div>
+        <p class="hint">Wonder Lab rewards guessing, exploring and asking, not speed or right answers. ${Object.keys(S.solved).length ? `His first guess matched the answer on ${firstRight} of ${Object.keys(S.solved).length} mysteries; the rest went to the Oops Gallery, which is the point.` : ''}</p>
+        ${topics.length ? `<p class="hint">Places he explores most: ${topics.map(([z, n]) => `${ZONES[z] ? ZONES[z].name : z} (${n})`).join(', ')}.</p>` : ''}
+      </section>
+      <section><h3>Ask him about…</h3>
+        ${recent.length ? `<ol class="plist">${recent.map(m => `<li>${esc(m.q)} <span class="meta">(${esc(m.f)})</span></li>`).join('')}</ol>` : '<p class="hint">After his first mystery, three conversation starters show up here.</p>'}
+      </section>
+      <section><h3>Question Jar</h3>
+        ${S.jar.length ? `<ol class="plist">${S.jar.slice().reverse().map((q, i) => `<li>${q.text ? esc(q.text) : '<i>Spoken question</i>'} ${q.audio ? `<button class="pbtn" data-a="${q.audio}">Play</button>` : ''} <span class="meta">${new Date(q.t).toLocaleDateString()}</span></li>`).join('')}</ol>` : '<p class="hint">His own questions land here. Inside the Claude app the microphone is not available, so you write his question in for him; opened as a local file, he can record it himself.</p>'}
+      </section>
+      <section><h3>Oops Gallery</h3>
+        ${S.hall.length ? `<ol class="plist">${S.hall.slice(0, 12).map(h => `<li>${h.who === 'pip' ? 'Pip' : 'He'} guessed ${esc(h.gl)}, it was ${esc(h.tl)} <span class="meta">${esc(h.q)}</span></li>`).join('')}</ol>` : '<p class="hint">Empty so far.</p>'}
+      </section>
+      <section><h3>Settings</h3>
+        <div class="row">
+          <label for="pName">His name (Pip says it in greetings)<input type="text" id="pName" value="${esc(S.name)}" maxlength="30"></label>
+          <label for="pLen">Mysteries before rest time<select id="pLen">${[3, 5, 8].map(n => `<option ${S.sessionLen === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        </div>
+        <p class="hint">Voices use this device's built-in speech for now. Every line is plain text, ready for the Kokoro voice pass later.</p>
+        <div class="btnrow"><button class="pbtn danger" id="pReset">Reset all progress</button><span id="pConfirm" hidden><button class="pbtn danger" id="pReset2">Yes, erase everything</button> <button class="pbtn" id="pKeep">Keep it</button></span></div>
+      </section></div>`;
+    document.body.appendChild(p);
+    p.querySelector('#pName').oninput = e => { S.name = e.target.value.trim(); save(); };
+    p.querySelector('#pLen').onchange = e => { S.sessionLen = +e.target.value; save(); };
+    p.querySelector('#pReset').onclick = () => { p.querySelector('#pConfirm').hidden = false; };
+    p.querySelector('#pKeep').onclick = () => { p.querySelector('#pConfirm').hidden = true; };
+    p.querySelector('#pReset2').onclick = () => { S = DEF(); save(); session = { count: 0, extended: false, greeted: false, lastTeach: -1, stickers: [] }; p.remove(); afterParent(); };
+    p.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => { try { const blob = await IDB.get(b.dataset.a); if (blob) new Audio(URL.createObjectURL(blob)).play(); } catch (e) { } });
+    p.querySelector('#pClose').onclick = () => { p.remove(); afterParent(); };
+  }
+  function afterParent() { if (!started) return showStart(); showIsland(); }
+
+  showStart();
+})();
+</script>
+
+</body></html>

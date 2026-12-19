@@ -10,7 +10,7 @@
    simply looks and works as it did before. */
 (function () {
   var me = document.currentScript;
-  if (!me || window.__popooshMenu) return;
+  if (!me || window.__popooshMenu || window.top !== window) return; /* not inside another app's player */
   window.__popooshMenu = true;
   var here = me.getAttribute('data-app');
 
@@ -40,6 +40,17 @@
     run: '#title{padding-top:calc(var(--pm) + 20px)!important}body:not(:has(#title:not([hidden]))) popoosh-bar{display:none}'
   };
   var PINNED = { reading: 1, writing: 1, math: 1, run: 1, cvc: 1 };
+
+  /* Earned apps: return null when open, or the words to show while locked.
+     Power Run follows Word Quest's own rule: 5 new levels today. */
+  var LOCK = {
+    run: function () {
+      var q = {}, d = new Date(), n = 0;
+      try { q = JSON.parse(localStorage.getItem('popoosh-wordquest-v1')) || {}; } catch (e) {}
+      if (q.run && q.run.date === d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()) n = q.run.n || 0;
+      return q.unlock || n >= 5 ? null : { text: n + ' of 5 Word Quest levels', go: 'wordquest' };
+    }
+  };
 
   var sq = function (x, y, w, h, f, t, s) {
     return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" fill="' + f + '"/>' +
@@ -93,6 +104,7 @@
     '.shelf::after{content:"";flex:1 1 0;border-bottom:14px solid #c98a4b}' +
     '.bk{width:100%;height:100%;min-height:150px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:12px 10px 12px 20px;border-radius:5px 12px 0 5px;background:linear-gradient(90deg,#0003 10px,#fff3 10px 12px,transparent 12px) var(--c);color:#fff;text-decoration:none;transition:transform .15s}' +
     'a.bk:hover{transform:translateY(-6px)}.bk:active{transform:translateY(2px)}.bk svg{width:104px;height:78px}.bk strong{font-size:23px;font-weight:800;line-height:1.1}.bk span{font-size:15px;font-weight:600;line-height:1.2}' +
+    '.bk.locked svg,.bk.locked strong{opacity:.55}.bk.locked span{background:#fff;color:#1f2545;border-radius:8px;padding:2px 10px}' +
     '.bk.me{box-shadow:0 0 0 4px #ffc83d}.bk em{font-style:normal;font-size:15px;font-weight:800;background:#ffc83d;color:#1f2545;border-radius:8px;padding:2px 10px}' +
     '@media(max-width:700px){.l{display:none}.n{font-size:24px}.bar{gap:8px;padding:0 8px}.bar svg{width:44px;height:34px}.open{padding:0 12px;font-size:18px}h2{font-size:30px}.in{padding:10px 10px 28px}.shelf{padding:0 6px}li{flex:0 0 50%;padding:12px 5px 0}.shelf::after{content:none}.shelf{border-bottom:0}.bk{min-height:138px;padding:8px 6px 10px 16px}.bk svg{width:80px;height:60px}.bk strong{font-size:20px}.bk span{font-size:14px}}' +
     '@media(max-width:440px){.bar svg{display:none}.n{font-size:23px}.open i{display:none}}' +
@@ -121,8 +133,39 @@
   });
 
   var dlg = root.querySelector('dialog'), checked = false;
+  function locks() {
+    APPS.forEach(function (a) {
+      var el = LOCK[a.id] && root.querySelector('li[data-id="' + a.id + '"] a');
+      if (!el) return;
+      var k = LOCK[a.id]();
+      el.classList.toggle('locked', !!k);
+      el.href = link(k ? APPS.filter(function (x) { return x.id === k.go; })[0] : a);
+      el.querySelector('span').textContent = k ? k.text : a.line;
+    });
+  }
+
+  /* One cash-out rule: 30% goes to savings. Only Writing's Piggy Bank does that,
+     so Cash Out in Reading and Math opens the Piggy Bank there. */
+  var bank = new URL('./#bank', base).href;
+  if (here === 'reading' || here === 'math') document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#cashOutBtn');
+    if (!b || b.disabled) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    location.href = bank;
+  }, true);
+  if (here === 'writing') {
+    var showBank = function () {
+      if (location.hash !== '#bank') return;
+      history.replaceState(null, '', location.pathname);
+      var b = document.getElementById('btnBank') || document.getElementById('isCoins');
+      if (b) b.click();
+    };
+    if (document.readyState === 'complete') setTimeout(showBank, 0); else addEventListener('load', showBank);
+    addEventListener('hashchange', showBank);
+  }
   root.querySelector('.open').onclick = function () {
     try { speechSynthesis.cancel(); } catch (e) {}
+    locks();
     dlg.showModal();
     if (checked || !/^http/.test(location.protocol)) return;
     checked = true;
