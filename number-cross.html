@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Number Cross Puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a real puzzle book page, friendly for a 5-year-old, calm and tidy
+   IDEA: a math crossword: equations cross like words, missing numbers sit in a tile tray
+   PICTURE: the puzzle grid itself, large, with the tile tray under it
+   COLOUR and TYPE: sky ground, warm sand cells, teal tiles, green when an equation is right; Baloo 2
+   LAYOUT: level buttons, small status bar, grid, tile tray, action buttons */
+:root{color-scheme:light dark;--bg:light-dark(#e9f2fb,#0e1b2b);--card:light-dark(#fff,#16283d);--ink:light-dark(#14243a,#eef5ff);--soft:light-dark(#5a6b82,#9fb3cc);--line:light-dark(#cfdcec,#2a4260);--cell:light-dark(#fbe7b5,#4a3c1c);--cellb:light-dark(#2b2b2b,#d9c79a);--blank:light-dark(#fdf6e2,#2a2414);--tile:light-dark(#e7f5f3,#12343a);--tileink:light-dark(#2f7d4a,#8fe0ad);--ok:light-dark(#c9f0d4,#1d4a2c);--bad:light-dark(#ffd2c8,#5a2418);--sel:#2f7de1;--gold:#f5b100}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:14px max(3vw,10px) 32px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:4px 12px;background:var(--card);box-shadow:0 2px 0 var(--line)}
+button:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 10px}
+.lv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.lv button{font-size:15px;line-height:1.1;padding:6px 4px;min-height:54px;font-weight:700}
+.lv button small{display:block;font-size:12px;color:var(--gold);font-weight:800}
+.lv button.on{background:var(--ink);color:var(--bg)}
+.status{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 8px;font-weight:700}
+.status .lvn{font-size:19px}.status .t{color:var(--soft);font-variant-numeric:tabular-nums}
+.board{background:var(--card);border-radius:22px;padding:14px;box-shadow:0 3px 0 var(--line);display:grid;place-items:center;min-height:260px}
+.grid{display:grid;width:100%;container-type:inline-size;gap:0}
+.c{aspect-ratio:1;display:grid;place-items:center;font-weight:800;line-height:1;background:var(--cell);border:2px solid var(--cellb);margin:-1px 0 0 -1px;font-size:calc(100cqw / var(--w) * .5);color:var(--ink);padding:0;border-radius:0;box-shadow:none;min-height:0;transition:background .3s}
+.c.l3{font-size:calc(100cqw / var(--w) * .36)}
+.c.bl{background:var(--blank);cursor:pointer;border-color:light-dark(#b9a77a,#8c7b52)}
+.c.bl.fill{color:var(--tileink);background:var(--tile)}
+.c.bl.pick{outline:4px solid var(--sel);outline-offset:-4px}
+.c.ok{background:var(--ok)!important}
+.c.bad{background:var(--bad)!important}
+.c.hint{animation:pop .6s}
+@keyframes pop{50%{transform:scale(1.15)}}
+.tray{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:16px 0 6px;min-height:72px}
+.tile{min-width:66px;min-height:66px;font-size:32px;font-weight:800;color:var(--tileink);background:var(--tile);border:3px solid var(--tileink);border-radius:10px;box-shadow:0 3px 0 var(--line);padding:0 8px}
+.tile.pick{background:var(--sel);color:#fff;border-color:var(--sel);transform:translateY(-4px)}
+.help{text-align:center;color:var(--soft);font-size:16px;margin:4px 0 10px;min-height:1.4em}
+.acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.acts button{font-weight:700;padding:4px 16px}
+.win{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 70%,transparent);display:none;place-items:center;padding:16px;z-index:5}
+.win.on{display:grid}
+.win .box{background:var(--card);border-radius:26px;padding:26px 22px;text-align:center;max-width:420px;width:100%;box-shadow:0 10px 40px #0003}
+.win .st{font-size:64px;color:var(--gold);letter-spacing:6px;line-height:1}
+.win h2{font-size:36px;margin:8px 0 4px}
+.win .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.win .go{background:#1f9d55;color:#fff;font-size:20px;font-weight:800;padding:6px 22px}
+.parent{margin-top:20px;color:var(--soft);font-size:15px}.parent summary{cursor:pointer;font-weight:700}
+@media(max-width:600px){.lv{grid-template-columns:repeat(3,minmax(0,1fr))}.board{padding:8px}.tile{min-width:58px;min-height:58px;font-size:28px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Number Cross Puzzle</h1>
+  <div class="lv" id="lv" role="group" aria-label="Choose level"></div>
+  <div class="status"><span class="lvn" id="lvn"></span><span class="t" id="timer">0:00</span></div>
+  <div class="board"><div class="grid" id="grid"></div></div>
+  <div class="tray" id="tray" aria-label="Number tiles"></div>
+  <div class="help" id="help">Tap a number tile, then tap an empty box.</div>
+  <div class="acts">
+    <button id="hintB">💡 Hint</button>
+    <button id="clearB">↩ Take tiles back</button>
+    <button id="newB">🔄 New puzzle</button>
+  </div>
+  <details class="parent">
+    <summary>For grown-ups</summary>
+    <p>Each puzzle is a set of equations that cross like a crossword. The missing numbers are in the tray, and sometimes there are extra tiles that don't fit anywhere. An equation turns green when it's right and pink when it's wrong. Any arrangement that makes every equation true counts as solved. Very easy uses + and − up to 10. Easy adds × and ÷ with small numbers, up to 20. Medium goes up to 50 with times tables to 10. Medium difficult goes up to 100. Difficult goes up to 200 with tables to 12. Very difficult goes up to 999 with bigger factors and more blanks. You get 3 stars for no hints and no wrong equations. Solved counts are saved in this browser.</p>
+  </details>
+</div>
+
+<div class="win" id="win"><div class="box">
+  <div class="st" id="wst"></div><h2 id="wh">Solved!</h2><p id="wp" style="color:var(--soft);margin:0"></p>
+  <div class="row"><button class="go" id="wnew">New puzzle</button><button id="wup">Harder ➜</button></div>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const R=(a,b)=>b<a?NaN:a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const ALL=['add','sub','mul','div'];
+const SYM={add:'+',sub:'−',mul:'×',div:'÷'};
+const FN={add:(a,b)=>a+b,sub:(a,b)=>a-b,mul:(a,b)=>a*b,div:(a,b)=>b&&a%b===0?a/b:NaN};
+const LV=[
+  {n:'Very easy',eq:2,bl:2,ex:1,ops:['add','sub'],max:10,F:5,f2:5,per:1},
+  {n:'Easy',eq:3,bl:3,ex:2,ops:ALL,max:20,F:5,f2:5,per:1},
+  {n:'Medium',eq:4,bl:5,ex:2,ops:ALL,max:50,F:10,f2:10,per:2},
+  {n:'Medium difficult',eq:5,bl:7,ex:3,ops:ALL,max:100,F:10,f2:10,per:2},
+  {n:'Difficult',eq:6,bl:9,ex:3,ops:ALL,max:200,F:12,f2:12,per:2},
+  {n:'Very difficult',eq:7,bl:12,ex:4,ops:ALL,max:999,F:25,f2:9,per:2}];
+const GW=11,GH=13,KEY='popooshNumberCross_v1';
+
+let solved={};try{solved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+let lvl=0;try{lvl=+localStorage.getItem(KEY+'_lvl')||0}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(solved));localStorage.setItem(KEY+'_lvl',lvl)}catch(e){}};
+
+/* ---------- one equation A op B = C, optionally with value v fixed at slot pos (0=A,2=B,4=C) ---------- */
+function factorsOk(c,x,y){return x>=2&&y>=2&&Math.min(x,y)<=c.f2&&Math.max(x,y)<=c.F}
+function divisorPair(c,v){const ds=[];for(let d=2;d*2<=v;d++)if(v%d==0&&factorsOk(c,d,v/d))ds.push(d);return ds.length?pick(ds):NaN}
+function makeEq(c,pos,v){
+  for(let k=0;k<60;k++){
+    const op=pick(c.ops),M=c.max;let A,B,C;
+    if(op=='add'){
+      if(pos==0){A=v;B=R(1,M-v)}else if(pos==2){B=v;A=R(1,M-v)}else if(pos==4){C=v;A=R(1,v-1);B=v-A}else{A=R(1,M-1);B=R(1,M-A)}
+      if(C===undefined)C=A+B}
+    else if(op=='sub'){
+      if(pos==0){A=v;B=R(1,v-1);C=A-B}else if(pos==2){B=v;C=R(1,M-v);A=B+C}else if(pos==4){C=v;B=R(1,M-v);A=B+C}else{A=R(2,M);B=R(1,A-1);C=A-B}}
+    else if(op=='mul'){
+      if(pos==0){A=v;B=R(2,v<=c.f2?c.F:c.f2)}else if(pos==2){B=v;A=R(2,v<=c.f2?c.F:c.f2)}else if(pos==4){C=v;A=divisorPair(c,v);B=v/A}else{A=R(2,c.F);B=R(2,c.f2);if(Math.random()<.5)[A,B]=[B,A]}
+      if(C===undefined)C=A*B;
+      if(!factorsOk(c,A,B))continue}
+    else{
+      if(pos==0){A=v;B=divisorPair(c,v);C=v/B}else if(pos==2){B=v;C=R(2,v<=c.f2?c.F:c.f2);A=B*C}else if(pos==4){C=v;B=R(2,v<=c.f2?c.F:c.f2);A=B*C}else{B=R(2,c.f2);C=R(2,c.F);A=B*C}
+      if(!factorsOk(c,B,C))continue}
+    if([A,B,C].every(x=>Number.isInteger(x)&&x>=1&&x<=M)&&FN[op](A,B)===C)return[A,op,B,'=',C];
+  }
+  return null}
+
+/* ---------- build a crossing grid ---------- */
+function generate(c){
+  for(let t=0;t<400;t++){
+    const cells=new Map(),eqs=[];
+    const K=(r,q)=>r+','+q;
+    const fits=(r0,c0,d,pos)=>{
+      const dr=d,dc=1-d;
+      const free=(r,q)=>!cells.has(K(r,q));
+      if(!free(r0-dr,c0-dc)||!free(r0+5*dr,c0+5*dc))return false;
+      for(let k=0;k<5;k++){const r=r0+dr*k,q=c0+dc*k;
+        if(r<0||q<0||r>=GH||q>=GW)return false;
+        if(k===pos)continue;
+        if(!free(r,q)||!free(r+dc,q+dr)||!free(r-dc,q-dr))return false}
+      return true};
+    const put=(r0,c0,d,arr)=>{const id=eqs.length,keys=[];
+      for(let k=0;k<5;k++){const r=r0+d*k,q=c0+(1-d)*k,key=K(r,q);keys.push(key);
+        const ex=cells.get(key);if(ex)ex.eqs.push(id);
+        else cells.set(key,{r,q,t:k%2==0?'n':k==1?'o':'e',v:arr[k],eqs:[id]})}
+      eqs.push({keys,d})};
+    const first=makeEq(c,-1);if(!first)continue;
+    const d0=Math.random()<.6?0:1;
+    put(d0?R(0,GH-5):R(1,GH-2),d0?R(1,GW-2):R(0,GW-5),d0,first);
+    for(let a=0;a<300&&eqs.length<c.eq;a++){
+      const e=pick(eqs),key=e.keys[pick([0,2,4])],cell=cells.get(key);
+      if(cell.eqs.length>1)continue;
+      const d=1-e.d,pos=pick([0,2,4]),r0=cell.r-d*pos,c0=cell.q-(1-d)*pos;
+      if(!fits(r0,c0,d,pos))continue;
+      const arr=makeEq(c,pos,cell.v);if(!arr)continue;
+      put(r0,c0,d,arr)}
+    if(eqs.length<c.eq)continue;
+    // choose blanks
+    const cnt=eqs.map(()=>0),blanks=[];
+    for(const [key,cell] of shuffle([...cells].filter(([,x])=>x.t=='n'))){
+      if(blanks.length>=c.bl)break;
+      if(cell.eqs.every(id=>cnt[id]<c.per)){cell.blank=true;blanks.push(key);cell.eqs.forEach(id=>cnt[id]++)}}
+    if(blanks.length<Math.min(c.bl,c.eq))continue;
+    return{cells,eqs,blanks}}
+  return null}
+
+/* ---------- game state ---------- */
+let G,tiles,placed,pickT,pickC,hints,wrongs,flagged,t0,tick,done;
+
+function newPuzzle(){
+  const c=LV[lvl];G=generate(c);
+  if(!G){$('help').textContent='Oops, try New puzzle again.';return}
+  tiles=G.blanks.map((k,i)=>({id:i,v:G.cells.get(k).v}));
+  const vals=[...G.cells.values()].filter(x=>x.t=='n').map(x=>x.v);
+  for(let i=0;i<c.ex;i++){let v;do{v=Math.max(1,pick(vals)+R(-3,3))}while(v>c.max);tiles.push({id:100+i,v})}
+  tiles.sort((a,b)=>a.v-b.v);
+  placed={};pickT=null;pickC=null;hints=0;wrongs=0;flagged=new Set();done=false;
+  t0=Date.now();clearInterval(tick);tick=setInterval(showTime,1000);showTime();
+  $('win').classList.remove('on');
+  $('help').textContent='Tap a number tile, then tap an empty box.';
+  render()}
+
+function showTime(){const s=Math.floor((Date.now()-t0)/1000);$('timer').textContent=`⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
+
+function valOf(key){const c=G.cells.get(key);return c.blank?(placed[key]?placed[key].v:null):c.v}
+function eqState(e){const[a,o,b,,cc]=e.keys.map(k=>G.cells.get(k));
+  const A=valOf(e.keys[0]),B=valOf(e.keys[2]),C=valOf(e.keys[4]);
+  if(A==null||B==null||C==null)return 0;return FN[o.v](A,B)===C?1:-1}
+
+function render(){
+  const ks=[...G.cells.values()],minR=Math.min(...ks.map(x=>x.r)),minQ=Math.min(...ks.map(x=>x.q));
+  const W=Math.max(...ks.map(x=>x.q))-minQ+1,H=Math.max(...ks.map(x=>x.r))-minR+1;
+  const grid=$('grid');grid.style.setProperty('--w',W);
+  grid.style.gridTemplateColumns=`repeat(${W},minmax(0,1fr))`;grid.style.maxWidth=`${W*66}px`;
+  const st=G.eqs.map(eqState),mark={};
+  G.eqs.forEach((e,i)=>{if(st[i])e.keys.forEach(k=>{if(mark[k]!==-1)mark[k]=st[i]})});
+  st.forEach((s,i)=>{if(s===-1&&!flagged.has(i)){flagged.add(i);wrongs++}if(s!==-1)flagged.delete(i)});
+  grid.innerHTML=ks.map(x=>{const key=x.r+','+x.q;
+    let txt=x.t=='n'?(x.blank?(placed[key]?placed[key].v:''):x.v):x.t=='o'?SYM[x.v]:'=';
+    const cls=['c',x.blank?'bl':'',x.blank&&placed[key]?'fill':'',pickC==key?'pick':'',mark[key]===1?'ok':mark[key]===-1?'bad':'',String(txt).length>=3?'l3':''].join(' ');
+    const pos=`grid-row:${x.r-minR+1};grid-column:${x.q-minQ+1}`;
+    return x.blank?`<button class="${cls}" style="${pos}" data-k="${key}" aria-label="${placed[key]?'box with '+placed[key].v:'empty box'}">${txt}</button>`:`<div class="${cls}" style="${pos}">${txt}</div>`}).join('');
+  const used=new Set(Object.values(placed).map(t=>t.id));
+  $('tray').innerHTML=tiles.filter(t=>!used.has(t.id)).map(t=>`<button class="tile${pickT===t.id?' pick':''}" data-t="${t.id}">${t.v}</button>`).join('');
+  $('lvn').textContent=LV[lvl].n;
+  renderLevels();
+  if(!done&&st.every(s=>s===1))win()}
+
+function renderLevels(){$('lv').innerHTML=LV.map((c,i)=>`<button class="${i==lvl?'on':''}" data-l="${i}">${c.n}<small>${solved[i]?'✓ '+solved[i]:''}</small></button>`).join('')}
+
+function placeTile(key,id){
+  const t=tiles.find(x=>x.id===id);
+  for(const k in placed)if(placed[k].id===id)delete placed[k];
+  placed[key]=t;pickT=null;pickC=null;render()}
+
+$('tray').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b||done)return;const id=+b.dataset.t;
+  if(pickC){placeTile(pickC,id);return}
+  pickT=pickT===id?null:id;render()});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||done)return;const k=b.dataset.k;
+  if(pickT!=null){placeTile(k,pickT);return}
+  if(placed[k]){const id=placed[k].id;delete placed[k];pickT=id;pickC=null;render();return}
+  pickC=pickC===k?null:k;render()});
+
+$('hintB').onclick=()=>{if(done)return;
+  const target=G.blanks.find(k=>!placed[k]||placed[k].v!==G.cells.get(k).v);if(!target)return;
+  const v=G.cells.get(target).v,used=new Set(Object.values(placed).map(t=>t.id));
+  let t=tiles.find(x=>x.v===v&&!used.has(x.id));
+  if(!t){const k2=Object.keys(placed).find(k=>placed[k].v===v&&G.cells.get(k).v!==v);if(k2){t=placed[k2];delete placed[k2]}}
+  if(!t)return;
+  if(placed[target])delete placed[target];
+  hints++;placed[target]=t;pickT=null;pickC=null;render();
+  const el=document.querySelector(`[data-k="${target}"]`);if(el)el.classList.add('hint');
+  $('help').textContent='Here is one. You can do the rest!'};
+$('clearB').onclick=()=>{if(done)return;placed={};pickT=null;pickC=null;render()};
+$('newB').onclick=newPuzzle;
+$('lv').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;lvl=+b.dataset.l;save();newPuzzle()});
+$('wnew').onclick=newPuzzle;
+$('wup').onclick=()=>{lvl=Math.min(LV.length-1,lvl+1);save();newPuzzle()};
+
+function win(){
+  done=true;clearInterval(tick);
+  const miss=hints+wrongs,s=miss==0?3:miss<=2?2:1;
+  solved[lvl]=(solved[lvl]||0)+1;save();renderLevels();
+  $('wst').textContent='★'.repeat(s)+'☆'.repeat(3-s);
+  $('wh').textContent=pick(['Solved!','You did it!','Puzzle master!']);
+  $('wp').textContent=`${LV[lvl].n} · ${$('timer').textContent.replace('⏱ ','')}`;
+  $('wup').style.display=lvl<LV.length-1?'':'none';
+  setTimeout(()=>$('win').classList.add('on'),500)}
+
+newPuzzle();
+}
+</script>
+<script src="https://momoz2080.github.io/adactype/popoosh-menu.js" data-app="cross"></script>
+</body>
+</html>

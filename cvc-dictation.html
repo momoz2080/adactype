@@ -1,0 +1,797 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>CVC Dictation</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
+<style>
+  /* Layout: one centred column. Home setup, a ruled notebook page for writing, a pressable letter keyboard below.
+     Replay is a large round button directly above the page so it is never missed. */
+  :root {
+    --bg: #EAF1FB;
+    --paper: #FFFFFF;
+    --rule: #D3E3F8;
+    --margin: #F2A9B8;
+    --ink: #232938;
+    --muted: #5B677D;
+    --red: #D7263D;
+    --accent: #2B6CF0;
+    --accent-deep: #1B4FB8;
+    --accent-ink: #FFFFFF;
+    --good: #16895A;
+    --on-good: #FFFFFF;
+    --gold: #E2A400;
+    --tile: #FFFFFF;
+    --tile-vowel: #FFEDB8;
+    --tile-border: #C3D2EA;
+    --font: 'Andika', 'Comic Sans MS', 'Trebuchet MS', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #10151D;
+      --paper: #19212C;
+      --rule: #263449;
+      --margin: #6A3547;
+      --ink: #ECF0F7;
+      --muted: #9CAAC1;
+      --red: #FF6A74;
+      --accent: #6E9BFF;
+      --accent-deep: #4A74D6;
+      --accent-ink: #0B1220;
+      --good: #43CF85;
+      --on-good: #0B1220;
+      --gold: #F2C14E;
+      --tile: #222C3A;
+      --tile-vowel: #4B3F1B;
+      --tile-border: #36465E;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #10151D;
+    --paper: #19212C;
+    --rule: #263449;
+    --margin: #6A3547;
+    --ink: #ECF0F7;
+    --muted: #9CAAC1;
+    --red: #FF6A74;
+    --accent: #6E9BFF;
+    --accent-deep: #4A74D6;
+    --accent-ink: #0B1220;
+    --good: #43CF85;
+    --on-good: #0B1220;
+    --gold: #F2C14E;
+    --tile: #222C3A;
+    --tile-vowel: #4B3F1B;
+    --tile-border: #36465E;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 18px;
+    line-height: 1.4;
+    padding-block: 14px 28px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .app { max-width: 540px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .screen { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  h1 { font-size: 34px; line-height: 1.1; margin: 0; text-wrap: balance; }
+  h2 { font-size: 22px; margin: 0; text-wrap: balance; }
+  p { margin: 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 15px; }
+  .label { font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+
+  button { font: inherit; color: inherit; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .btn {
+    font-weight: 700;
+    border-radius: 14px;
+    border: 2px solid var(--tile-border);
+    background: var(--tile);
+    min-height: 52px;
+    padding: 10px 18px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 3px 0 var(--tile-border);
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--tile-border); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent-deep); box-shadow: 0 3px 0 var(--accent-deep); }
+  .btn.primary:active { box-shadow: 0 1px 0 var(--accent-deep); }
+  .btn.big { min-height: 62px; font-size: 22px; }
+  .btn svg { width: 24px; height: 24px; flex: none; }
+
+  /* Home */
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip {
+    width: 62px; height: 62px; font-size: 32px; font-weight: 700;
+    border-radius: 16px; border: 2px solid var(--tile-border); background: var(--tile);
+    box-shadow: 0 3px 0 var(--tile-border); cursor: pointer;
+  }
+  .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent-deep); box-shadow: 0 3px 0 var(--accent-deep); }
+  .seg { display: flex; gap: 10px; }
+  .seg .btn { flex: 1; font-size: 22px; }
+  .seg .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent-deep); box-shadow: 0 3px 0 var(--accent-deep); }
+  .notice { padding: 12px 14px; border-radius: 12px; border: 2px solid var(--red); color: var(--red); font-size: 16px; }
+  .rewardline { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--tile-border); background: var(--tile); }
+  .coin { width: 34px; height: 34px; flex: none; }
+
+  /* Play */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .topbar .btn { min-height: 44px; padding: 6px 14px; font-size: 16px; }
+  .ptext { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .track { height: 10px; border-radius: 6px; background: var(--rule); overflow: hidden; }
+  .track > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 6px; transition: width .3s ease; }
+  .bankrow { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; color: var(--muted); }
+  .bankrow .coin { width: 24px; height: 24px; }
+  .coinpips { display: flex; gap: 4px; flex: 1; min-width: 0; }
+  .coinpips i { flex: 1; max-width: 24px; height: 12px; border-radius: 6px; background: var(--rule); }
+  .coinpips i.on { background: var(--gold); }
+
+  .hear { display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .hearcol { display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 700; font-size: 16px; }
+  .round {
+    width: 88px; height: 88px; border-radius: 50%; padding: 0; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink);
+    border: 2px solid var(--accent-deep); box-shadow: 0 4px 0 var(--accent-deep);
+    display: grid; place-items: center;
+  }
+  .round:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--accent-deep); }
+  .round svg { width: 44px; height: 44px; }
+  .round.playing { animation: ring 1s ease-out infinite; }
+  @keyframes ring {
+    from { box-shadow: 0 4px 0 var(--accent-deep), 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+    to   { box-shadow: 0 4px 0 var(--accent-deep), 0 0 0 20px transparent; }
+  }
+  .tag { display: inline-block; font-size: 14px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--tile-vowel); border: 2px solid var(--tile-border); }
+
+  .paper {
+    position: relative;
+    background-color: var(--paper);
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 35px, var(--rule) 35px, var(--rule) 36px);
+    background-position: 0 14px;
+    border: 2px solid var(--tile-border);
+    border-radius: 18px;
+    padding: 14px 16px 16px 40px;
+  }
+  .paper::before { content: ""; position: absolute; top: 0; bottom: 0; left: 26px; width: 2px; background: var(--margin); }
+  .slots { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 8px; max-width: 360px; margin: 0 auto; }
+  .slot { position: relative; min-width: 0; }
+  .fix {
+    height: 1.25em; line-height: 1.25; font-size: clamp(38px, 11vw, 54px);
+    text-align: center; font-weight: 700; color: var(--red);
+    transform: rotate(-5deg); opacity: 0;
+  }
+  .inkwrap { position: relative; height: 1.2em; line-height: 1.2; font-size: clamp(56px, 17vw, 80px); text-align: center; }
+  .ink { display: block; height: 100%; font-weight: 400; color: var(--ink); }
+  .cross { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; overflow: visible; }
+  .cross path { fill: none; stroke: var(--red); stroke-width: 6; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  .line { height: 6px; border-radius: 3px; background: var(--muted); opacity: .45; }
+  .slot.active .line { background: var(--accent); opacity: 1; animation: blink 1s ease-in-out infinite; }
+  .slot.ok .ink, .slot.good .ink { color: var(--good); }
+  .slot.ok .line, .slot.good .line { background: var(--good); opacity: 1; }
+  .slot.wrong .ink { opacity: .7; }
+  .slot.wrong .line { background: var(--red); opacity: 1; }
+  .slot.wrong .fix { opacity: 1; animation: write .6s .4s both ease-out; }
+  .slot.wrong .cross { opacity: 1; }
+  .slot.wrong .cross path { stroke-dashoffset: 0; animation: strike .45s ease-out both; }
+  .slot.static .fix, .slot.static .cross path { animation: none; }
+  @keyframes blink { 50% { opacity: .35; } }
+  @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes strike { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+  .status { min-height: 1.5em; text-align: center; font-size: 20px; font-weight: 700; }
+  .status.bad { color: var(--red); }
+  .status.good { color: var(--good); }
+  .cd { height: 8px; border-radius: 5px; background: var(--rule); overflow: hidden; opacity: 0; }
+  .cd.on { opacity: 1; }
+  .cd-fill { height: 100%; width: 100%; background: var(--red); border-radius: 5px; transform-origin: left; }
+  .cd.on .cd-fill { animation: drain 3s linear forwards; }
+  @keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+  .kb { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .kb.locked { opacity: .45; pointer-events: none; }
+  .key {
+    aspect-ratio: 1 / 1; font-size: clamp(22px, 7vw, 32px); font-weight: 700;
+    border-radius: 12px; border: 2px solid var(--tile-border); background: var(--tile);
+    box-shadow: 0 3px 0 var(--tile-border); cursor: pointer; padding: 0;
+  }
+  .key.vowel { background: var(--tile-vowel); }
+  .key:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--tile-border); }
+  .key.erase { grid-column: span 2; aspect-ratio: auto; font-size: 18px; }
+
+  .toast {
+    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 12px);
+    transform: translate(-50%, -24px); opacity: 0; pointer-events: none; z-index: 20;
+    background: var(--good); color: var(--on-good); font-weight: 700; font-size: 20px;
+    padding: 12px 22px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25);
+    transition: opacity .25s ease, transform .25s ease; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* Done */
+  .score { font-size: 64px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .pips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pip { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--tile-border); }
+  .pip.on { background: var(--good); border-color: var(--good); }
+  .missed { display: flex; flex-wrap: wrap; gap: 10px; }
+  .missed span { font-size: 36px; font-weight: 700; color: var(--red); padding: 4px 16px; border: 2px dashed var(--red); border-radius: 14px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row .btn { flex: 1; min-width: 150px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+    .cd.on .cd-fill { animation-duration: 3s !important; }
+  }
+</style>
+
+<main class="app">
+
+  <!-- HOME -->
+  <section id="home" class="screen">
+    <div>
+      <h1>CVC Dictation</h1>
+      <p class="muted">Listen to the word, then tap its three letters.</p>
+    </div>
+
+    <div>
+      <div class="label">How a mistake looks</div>
+      <div class="paper" aria-label="Example: the word was cat. The letter k is crossed out and c is written above it in red.">
+        <div class="slots">
+          <div class="slot wrong static">
+            <div class="fix">c</div>
+            <div class="inkwrap"><span class="ink">k</span><svg class="cross" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M8 70 C 28 28, 42 80, 62 42 S 86 28, 94 18"/></svg></div>
+            <div class="line"></div>
+          </div>
+          <div class="slot ok static"><div class="fix">a</div><div class="inkwrap"><span class="ink">a</span></div><div class="line"></div></div>
+          <div class="slot ok static"><div class="fix">t</div><div class="inkwrap"><span class="ink">t</span></div><div class="line"></div></div>
+        </div>
+      </div>
+      <p class="muted small" style="margin-top:8px">The word was cat. Red pen stays for 3 seconds, then the next word plays.</p>
+    </div>
+
+    <div>
+      <div class="label">Vowel sounds to practise</div>
+      <div class="chips" id="vowelChips"></div>
+    </div>
+
+    <div>
+      <div class="label">Words in a round</div>
+      <div class="seg" id="countSeg"></div>
+    </div>
+
+    <div class="rewardline">
+      <svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="var(--gold)"/><circle cx="20" cy="20" r="13" fill="none" stroke="var(--on-good)" stroke-opacity=".35" stroke-width="2"/><text x="20" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="var(--on-good)" font-family="Andika, sans-serif">5¢</text></svg>
+      <div>
+        <div style="font-weight:700">Every 10 words spelled right pays 5¢</div>
+        <div class="muted small" id="homeBank">Piggy bank from this app: 0¢</div>
+      </div>
+    </div>
+
+    <p id="voiceNote" class="muted small"></p>
+    <p id="noSpeech" class="notice" hidden>This browser cannot speak words aloud. Open the page in Chrome, Safari or Edge, or add the Kokoro clips.</p>
+
+    <button class="btn primary big" id="startBtn" type="button">Start</button>
+  </section>
+
+  <!-- PLAY -->
+  <section id="play" class="screen" hidden>
+    <div class="topbar">
+      <button class="btn" id="stopBtn" type="button">Stop</button>
+      <div class="ptext" id="ptext">Word 1 of 10</div>
+    </div>
+    <div class="track" aria-hidden="true"><i id="pfill"></i></div>
+    <div class="bankrow">
+      <svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="var(--gold)"/><circle cx="20" cy="20" r="13" fill="none" stroke="var(--on-good)" stroke-opacity=".35" stroke-width="2"/></svg>
+      <div class="coinpips" id="coinpips" aria-hidden="true"></div>
+      <span id="bankText">0 of 10</span>
+    </div>
+
+    <div class="hear">
+      <div class="hearcol">
+        <button class="round" id="hearBtn" type="button" aria-label="Hear the word again">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+        </button>
+        <span>Hear it again</span>
+      </div>
+      <div class="hearcol">
+        <button class="btn" id="slowBtn" type="button" style="min-height:64px;font-size:18px">Slower</button>
+        <span>Say it slowly</span>
+      </div>
+    </div>
+
+    <div class="paper"><div class="slots" id="slots"></div></div>
+
+    <div class="status" id="status" aria-live="polite">Listen, then tap the letters.</div>
+    <div class="cd" id="cd" aria-hidden="true"><div class="cd-fill"></div></div>
+
+    <div class="kb" id="kb"></div>
+  </section>
+
+  <!-- DONE -->
+  <section id="done" class="screen" hidden>
+    <h2>Round finished</h2>
+    <div>
+      <div class="label">Right the first time</div>
+      <div class="score" id="score">0 / 0</div>
+    </div>
+    <div class="pips" id="pips" aria-hidden="true"></div>
+    <div class="rewardline" id="earnedBox" hidden>
+      <svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="var(--gold)"/><circle cx="20" cy="20" r="13" fill="none" stroke="var(--on-good)" stroke-opacity=".35" stroke-width="2"/></svg>
+      <div style="font-weight:700" id="earnedText"></div>
+    </div>
+    <div id="missedBox" hidden>
+      <div class="label">Words to practise</div>
+      <div class="missed" id="missed"></div>
+    </div>
+    <p id="perfect" class="status good" hidden>No mistakes. Every word was right.</p>
+    <div class="row">
+      <button class="btn primary big" id="againBtn" type="button">Play again</button>
+      <button class="btn big" id="changeBtn" type="button">Change words</button>
+    </div>
+  </section>
+
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  var WORDS = {
+    a: ['cat','hat','mat','bag','tap','map','fan','man','pan','jam','ham','nap','cap','sad','bad','van'],
+    e: ['bed','red','pen','hen','ten','net','wet','jet','leg','peg','web','men','get','pet'],
+    i: ['pig','wig','big','dig','sit','hit','pin','win','lip','zip','kid','bit','fin','tip'],
+    o: ['dog','log','hot','pot','mop','top','box','fox','dot','job','hop','pop','nod','cob'],
+    u: ['sun','bun','run','cup','bug','hug','mug','rug','nut','cut','tub','jug','gum','bus']
+  };
+  var VOWELS = ['a','e','i','o','u'];
+  var HOLD_MS = 3000;
+  var CORRECT_MS = 450;
+  var REWARD_EVERY = 10;
+  var REWARD_CENTS = 5;
+  var IDLE_MS = 10000;
+  var STORE = 'cvc-dictation-settings';
+  var BANK_KEY = 'cvc-dictation-bank';
+
+  function $(s) { return document.querySelector(s); }
+  var screens = { home: $('#home'), play: $('#play'), done: $('#done') };
+  var current = 'home';
+  function show(name) {
+    current = name;
+    Object.keys(screens).forEach(function (k) { screens[k].hidden = (k !== name); });
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- settings ---------- */
+  var settings = { vowels: VOWELS.slice(), count: 10 };
+  try {
+    var saved = JSON.parse(localStorage.getItem(STORE));
+    if (saved && Array.isArray(saved.vowels)) {
+      var v = saved.vowels.filter(function (x) { return VOWELS.indexOf(x) > -1; });
+      if (v.length) settings.vowels = v;
+    }
+    if (saved && [5, 10, 15].indexOf(saved.count) > -1) settings.count = saved.count;
+  } catch (e) {}
+  function saveSettings() { try { localStorage.setItem(STORE, JSON.stringify(settings)); } catch (e) {} }
+
+  var chipBox = $('#vowelChips');
+  VOWELS.forEach(function (v) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = v;
+    b.setAttribute('aria-label', 'Vowel ' + v);
+    b.addEventListener('click', function () {
+      var i = settings.vowels.indexOf(v);
+      if (i > -1) { if (settings.vowels.length > 1) settings.vowels.splice(i, 1); }
+      else settings.vowels.push(v);
+      paintHome(); saveSettings();
+    });
+    chipBox.appendChild(b);
+  });
+  var segBox = $('#countSeg');
+  [5, 10, 15].forEach(function (n) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn'; b.textContent = n;
+    b.addEventListener('click', function () { settings.count = n; paintHome(); saveSettings(); });
+    segBox.appendChild(b);
+  });
+  function paintHome() {
+    Array.prototype.forEach.call(chipBox.children, function (b, i) {
+      b.setAttribute('aria-pressed', settings.vowels.indexOf(VOWELS[i]) > -1 ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(segBox.children, function (b, i) {
+      b.setAttribute('aria-pressed', [5, 10, 15][i] === settings.count ? 'true' : 'false');
+    });
+  }
+  paintHome();
+
+  /* ---------- piggy bank ---------- */
+  var bank = { toward: 0, cents: 0, ledger: [] };
+  try {
+    var sb = JSON.parse(localStorage.getItem(BANK_KEY));
+    if (sb && typeof sb.toward === 'number') {
+      bank.toward = Math.max(0, Math.min(REWARD_EVERY - 1, sb.toward | 0));
+      bank.cents = Math.max(0, sb.cents | 0);
+      bank.ledger = Array.isArray(sb.ledger) ? sb.ledger.slice(-30) : [];
+    }
+  } catch (e) {}
+  function saveBank() { try { localStorage.setItem(BANK_KEY, JSON.stringify(bank)); } catch (e) {} }
+
+  var pipBox = $('#coinpips');
+  for (var pi = 0; pi < REWARD_EVERY; pi++) pipBox.appendChild(document.createElement('i'));
+  function paintBank() {
+    Array.prototype.forEach.call(pipBox.children, function (el, i) { el.classList.toggle('on', i < bank.toward); });
+    $('#bankText').textContent = bank.toward + ' of ' + REWARD_EVERY + ' words';
+    $('#homeBank').textContent = 'Piggy bank from this app: ' + bank.cents + '¢. ' + bank.toward + ' of ' + REWARD_EVERY + ' words toward the next 5¢.';
+  }
+  paintBank();
+
+  function sendCoins(cents, note) {
+    try {
+      if (typeof window.sendCoinsToPiggyBank === 'function') {
+        window.sendCoinsToPiggyBank('dictation', cents, note);
+      } else if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ __playground: true, type: 'coins', source: 'dictation', cents: cents, note: note }, '*');
+      }
+    } catch (e) {}
+  }
+  var toastTimer = null;
+  function toast(text) {
+    var t = $('#toast');
+    t.textContent = text; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+  var roundEarned = 0;
+  function award() {
+    var note = REWARD_EVERY + ' words spelled right in CVC Dictation';
+    bank.cents += REWARD_CENTS;
+    roundEarned += REWARD_CENTS;
+    bank.ledger.push({ label: note, cents: REWARD_CENTS, at: Date.now() });
+    if (bank.ledger.length > 30) bank.ledger.shift();
+    sendCoins(REWARD_CENTS, note);
+    toast(REWARD_CENTS + '¢ in your piggy bank!');
+    tone([784, 988, 1319], 0.1);
+  }
+
+  /* ---------- sound: Kokoro clips first, device voice second ---------- */
+  var actx = null;
+  function ac() {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+    } catch (e) { actx = null; }
+    return actx;
+  }
+  document.addEventListener('pointerdown', ac, { passive: true });
+
+  var CLIPS = {}, BUFS = {};
+  var ALL_WORDS = [];
+  VOWELS.forEach(function (v) { ALL_WORDS = ALL_WORDS.concat(WORDS[v]); });
+
+  function updateVoiceNote() {
+    var have = ALL_WORDS.filter(function (w) { return CLIPS['word/' + w]; }).length;
+    var note = $('#voiceNote');
+    if (have) note.textContent = 'Voice: Kokoro recordings for ' + have + ' of ' + ALL_WORDS.length + ' words.';
+    else note.textContent = 'Voice: this device\'s built-in voice. Kokoro recordings have not been added yet.';
+  }
+  var clipParts = 1;
+  function loadPart(n) {
+    return fetch('cvc-audio-' + n + '.json', { cache: 'force-cache' })
+      .then(function (r) { if (!r.ok) throw new Error('no clips'); return r.json(); })
+      .then(function (j) {
+        Object.keys(j.clips || {}).forEach(function (k) { CLIPS[k] = j.clips[k]; });
+        if (n === 1 && j.parts) clipParts = Math.min(8, j.parts | 0);
+        if (n < clipParts) return loadPart(n + 1);
+      });
+  }
+  loadPart(1).catch(function () {}).then(updateVoiceNote);
+  updateVoiceNote();
+
+  function bufferFor(id) {
+    if (BUFS[id]) return Promise.resolve(BUFS[id]);
+    var a = ac();
+    if (!a || !CLIPS[id]) return Promise.resolve(null);
+    try {
+      var bin = atob(CLIPS[id]), u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return new Promise(function (ok, bad) { a.decodeAudioData(u8.buffer, ok, bad); })
+        .then(function (b) { BUFS[id] = b; return b; })
+        .catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+
+  var canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  var voice = null;
+  function pickVoice() {
+    if (!canSpeak) return;
+    var vs = window.speechSynthesis.getVoices();
+    voice = vs.filter(function (x) { return /^en[-_]US/i.test(x.lang) && x.localService; })[0] ||
+            vs.filter(function (x) { return /^en[-_]US/i.test(x.lang); })[0] ||
+            vs.filter(function (x) { return /^en/i.test(x.lang); })[0] || null;
+  }
+  if (canSpeak) {
+    pickVoice();
+    if (window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', pickVoice);
+  }
+
+  var hearBtn = $('#hearBtn');
+  var playToken = 0, liveSrc = null, speakTimer = null, playingTimer = null;
+  function setPlaying(on, ms) {
+    hearBtn.classList.toggle('playing', !!on);
+    clearTimeout(playingTimer);
+    if (on) playingTimer = setTimeout(function () { hearBtn.classList.remove('playing'); }, ms || 3000);
+  }
+  function stopSound() {
+    playToken++;
+    clearTimeout(speakTimer);
+    if (liveSrc) { try { liveSrc.onended = null; liveSrc.stop(); } catch (e) {} liveSrc = null; }
+    try { if (canSpeak) window.speechSynthesis.cancel(); } catch (e) {}
+    setPlaying(false);
+  }
+  function deviceSpeak(word, rate, token) {
+    if (!canSpeak) return;
+    speakTimer = setTimeout(function () {
+      if (token !== playToken) return;
+      try {
+        var u = new SpeechSynthesisUtterance(word);
+        u.lang = 'en-US';
+        if (voice) u.voice = voice;
+        u.rate = rate; u.pitch = 1;
+        u.onend = u.onerror = function () { if (token === playToken) setPlaying(false); };
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }, 60);
+  }
+  function playWord(word, slow) {
+    stopSound();
+    var token = playToken;
+    setPlaying(true);
+    var id = (slow ? 'slow/' : 'word/') + word;
+    if (CLIPS[id]) {
+      bufferFor(id).then(function (buf) {
+        if (token !== playToken) return;
+        var a = ac();
+        if (!buf || !a) { deviceSpeak(word, slow ? 0.45 : 0.8, token); return; }
+        var src = a.createBufferSource();
+        src.buffer = buf;
+        src.connect(a.destination);
+        src.onended = function () { if (token === playToken) { liveSrc = null; setPlaying(false); } };
+        liveSrc = src;
+        src.start(a.currentTime, 0.02, Math.max(0.1, buf.duration - 0.08));
+      });
+    } else {
+      deviceSpeak(word, slow ? 0.45 : 0.8, token);
+    }
+  }
+
+  function tone(freqs, dur) {
+    try {
+      var a = ac(); if (!a) return;
+      var t = a.currentTime;
+      freqs.forEach(function (f, i) {
+        var o = a.createOscillator(), g = a.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t + i * dur);
+        g.gain.exponentialRampToValueAtTime(0.16, t + i * dur + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + (i + 1) * dur);
+        o.connect(g); g.connect(a.destination);
+        o.start(t + i * dur); o.stop(t + (i + 1) * dur + 0.03);
+      });
+    } catch (e) {}
+  }
+
+  /* ---------- keyboard tiles ---------- */
+  var kb = $('#kb');
+  'abcdefghijklmnopqrstuvwxyz'.split('').forEach(function (ch) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'key' + (VOWELS.indexOf(ch) > -1 ? ' vowel' : '');
+    b.textContent = ch;
+    b.setAttribute('aria-label', 'Letter ' + ch);
+    b.addEventListener('click', function () { addLetter(ch); });
+    kb.appendChild(b);
+  });
+  var erase = document.createElement('button');
+  erase.type = 'button'; erase.className = 'key erase'; erase.textContent = 'Erase';
+  erase.addEventListener('click', backspace);
+  kb.appendChild(erase);
+
+  /* ---------- round state ---------- */
+  var queue = [], idx = 0, typed = [], phase = 'idle';
+  var firstTry = 0, total = 0, missed = [];
+  var nextTimer = null, idleTimer = null, idleCount = 0;
+
+  var slotsEl = $('#slots'), statusEl = $('#status'), cdEl = $('#cd');
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function startRound() {
+    ac();
+    var pool = [];
+    settings.vowels.forEach(function (v) { pool = pool.concat(WORDS[v]); });
+    shuffle(pool);
+    var picked = pool.slice(0, Math.min(settings.count, pool.length));
+    queue = picked.map(function (w) { return { word: w, retry: false }; });
+    total = queue.length; firstTry = 0; missed = []; idx = 0; roundEarned = 0;
+    show('play');
+    loadWord();
+  }
+
+  function setStatus(text, cls) {
+    statusEl.textContent = text;
+    statusEl.className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  function armIdle() {
+    clearTimeout(idleTimer);
+    if (phase !== 'input' || typed.length || idleCount >= 3) return;
+    idleTimer = setTimeout(function () {
+      if (phase === 'input' && !typed.length) {
+        idleCount++;
+        playWord(queue[idx].word, false);
+        armIdle();
+      }
+    }, IDLE_MS);
+  }
+
+  function loadWord() {
+    clearTimeout(nextTimer);
+    var item = queue[idx];
+    typed = [];
+    phase = 'input';
+    idleCount = 0;
+    kb.classList.remove('locked');
+    cdEl.classList.remove('on');
+    slotsEl.style.setProperty('--n', item.word.length);
+    slotsEl.innerHTML = '';
+    for (var i = 0; i < item.word.length; i++) {
+      var s = document.createElement('div');
+      s.className = 'slot';
+      s.innerHTML = '<div class="fix"></div><div class="inkwrap"><span class="ink"></span>' +
+        '<svg class="cross" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M8 70 C 28 28, 42 80, 62 42 S 86 28, 94 18"/></svg></div><div class="line"></div>';
+      slotsEl.appendChild(s);
+    }
+    paintSlots();
+    $('#ptext').textContent = 'Word ' + (idx + 1) + ' of ' + queue.length;
+    $('#pfill').style.width = (idx / queue.length * 100) + '%';
+    setStatus(item.retry ? 'Second try. Listen again.' : 'Listen, then tap the letters.');
+    paintBank();
+    playWord(item.word, false);
+    armIdle();
+  }
+
+  function paintSlots() {
+    var slots = slotsEl.children;
+    for (var i = 0; i < slots.length; i++) {
+      slots[i].querySelector('.ink').textContent = typed[i] || '';
+      slots[i].classList.toggle('active', phase === 'input' && i === typed.length);
+    }
+  }
+
+  function addLetter(ch) {
+    if (current !== 'play' || phase !== 'input') return;
+    var word = queue[idx].word;
+    if (typed.length >= word.length) return;
+    clearTimeout(idleTimer);
+    typed.push(ch);
+    paintSlots();
+    if (typed.length === word.length) check();
+  }
+
+  function backspace() {
+    if (current !== 'play' || phase !== 'input' || !typed.length) return;
+    typed.pop();
+    paintSlots();
+    armIdle();
+  }
+
+  function check() {
+    var item = queue[idx], word = item.word;
+    phase = 'locked';
+    clearTimeout(idleTimer);
+    kb.classList.add('locked');
+    var slots = slotsEl.children, allRight = true;
+    for (var i = 0; i < word.length; i++) {
+      slots[i].classList.remove('active');
+      if (typed[i] === word[i]) {
+        slots[i].classList.add('ok');
+      } else {
+        allRight = false;
+        slots[i].classList.add('wrong');
+        slots[i].querySelector('.fix').textContent = word[i];
+      }
+    }
+    if (allRight) {
+      for (var j = 0; j < slots.length; j++) { slots[j].classList.remove('ok'); slots[j].classList.add('good'); }
+      if (!item.retry) firstTry++;
+      bank.toward++;
+      if (bank.toward >= REWARD_EVERY) { bank.toward = 0; award(); } else { tone([660, 880], 0.12); }
+      saveBank(); paintBank();
+      setStatus('Yes!', 'good');
+      nextTimer = setTimeout(next, CORRECT_MS);
+    } else {
+      setStatus('Look at the red pen.', 'bad');
+      tone([220], 0.25);
+      cdEl.classList.add('on');
+      if (!item.retry) {
+        queue.push({ word: word, retry: true });
+        if (missed.indexOf(word) < 0) missed.push(word);
+      }
+      nextTimer = setTimeout(next, HOLD_MS);
+    }
+  }
+
+  function next() {
+    idx++;
+    if (idx >= queue.length) finish(); else loadWord();
+  }
+
+  function finish() {
+    phase = 'idle';
+    $('#pfill').style.width = '100%';
+    $('#score').textContent = firstTry + ' / ' + total;
+    var pips = $('#pips'); pips.innerHTML = '';
+    for (var i = 0; i < total; i++) {
+      var p = document.createElement('span');
+      p.className = 'pip' + (i < firstTry ? ' on' : '');
+      pips.appendChild(p);
+    }
+    var earned = $('#earnedBox');
+    earned.hidden = roundEarned === 0;
+    $('#earnedText').textContent = roundEarned + '¢ added to the piggy bank this round';
+    var box = $('#missedBox'), list = $('#missed');
+    list.innerHTML = '';
+    missed.forEach(function (w) {
+      var s = document.createElement('span'); s.textContent = w; list.appendChild(s);
+    });
+    box.hidden = !missed.length;
+    $('#perfect').hidden = !!missed.length;
+    paintBank();
+    show('done');
+    tone([523, 659, 784], 0.14);
+  }
+
+  function stop() {
+    clearTimeout(nextTimer); clearTimeout(idleTimer);
+    stopSound();
+    phase = 'idle';
+    paintBank();
+    show('home');
+  }
+
+  /* ---------- wiring ---------- */
+  $('#startBtn').addEventListener('click', startRound);
+  $('#stopBtn').addEventListener('click', stop);
+  function replay(slow) {
+    if (current !== 'play' || !queue[idx]) return;
+    idleCount = 0;
+    playWord(queue[idx].word, slow);
+    armIdle();
+  }
+  $('#hearBtn').addEventListener('click', function () { replay(false); });
+  $('#slowBtn').addEventListener('click', function () { replay(true); });
+  $('#againBtn').addEventListener('click', startRound);
+  $('#changeBtn').addEventListener('click', function () { paintBank(); show('home'); });
+
+  window.addEventListener('keydown', function (e) {
+    if (current !== 'play' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^[a-zA-Z]$/.test(e.key)) { addLetter(e.key.toLowerCase()); }
+    else if (e.key === 'Backspace') { e.preventDefault(); backspace(); }
+    else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); replay(false); }
+  });
+})();
+</script>
+
+<script src="https://momoz2080.github.io/adactype/popoosh-menu.js" data-app="cvc"></script>
+</body></html>
